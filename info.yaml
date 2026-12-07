@@ -3,7 +3,7 @@ project:
   title:        "TMAC2C: ternary MAC array, QSPI weights + PSRAM activations"      # Project title
   author:       "Muhammad Sohair Khan"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "4x5 multiplier-free ternary MAC array, 24-bit acc, SPI; streams base-3 packed weights from the QSPI Pmod flash"      # One line description of what your project does
+  description:  "4x5 multiplier-free ternary MAC array, 24-bit acc, SPI; streams base-3 packed weights from the QSPI Pmod flash and re-reads int8 activations from the Pmod's PSRAM A"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -55,7 +55,7 @@ pinout:
   uio[3]: "QSPI_SCK"
   uio[4]: "QSPI_IO2"
   uio[5]: "QSPI_IO3"
-  uio[6]: "RAM_A_CS_N (held high)"
+  uio[6]: "RAM_A_CS_N"
   uio[7]: "RAM_B_CS_N (held high)"
 
 # Do not change!

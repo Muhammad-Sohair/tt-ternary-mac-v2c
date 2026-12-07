@@ -1,8 +1,10 @@
 ## How it works
 
-> **TMAC2C (in development) is TMAC2 plus an activation store in the QSPI Pmod's RAM A.** It is a strict
-> superset of TMAC2: every TMAC2 and v1 command and pin behaves exactly as in TMAC2 until one of the RAM
-> opcodes (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
+> **TMAC2C is TMAC2 plus an activation store in the QSPI Pmod's RAM A.** It is a strict superset of
+> TMAC2: every TMAC2 and v1 command and pin behaves exactly as in TMAC2 until one of the RAM opcodes
+> (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
+> Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
+> 50 MHz); not fabricated.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
@@ -118,11 +120,20 @@ Reset takes effect 2 clocks after `rst_n` (synchroniser).
 4. Flash: write the same four bytes `F2 79 79 79` at flash address 0x000100 with the TT Flasher. Then
    `FSTART 00 01`, `CLEAR`, `LOAD_FC 01 02 03 04 05`, `READ_RAW`: row 0 = 15, rows 1–3 = 0. If the
    weights read back wrong (`READ_W`), try other `FCFG` settings: a slower divider first, then the sample delay.
-5. The repository's `test/tmac_model.py` is the bit-exact reference for anything else.
+5. RAM A (same flash image as step 4, project clock 50 MHz, FCFG divider /4 or /8): `ASTAT` should read
+   0x00. `AINIT`, then poll `ASTAT` until it reads 0x40 (INIT set, BUSY clear). `AWRITE 00 00 00 01 02 03
+   04 05` stores the activations 1…5 at RAM address 0; poll `ASTAT` until BUSY = 0. Then `FSTART 00 01`,
+   wait for `uo[1]` (FLASH_READY), `CLEAR`, `ARUN 00 00 00 00 01` (address 0, one chunk), poll `ASTAT`
+   until it reads 0x40 again, and `READ_RAW`: row 0 = 15, rows 1–3 = 0. Any other ASTAT bit names the
+   problem (table above).
+6. The repository's `test/tmac_model.py` is the bit-exact reference for anything else (`TMAC2C` and
+   `matvec_c` for the RAM path).
 
 ## External hardware
 
-The Tiny Tapeout QSPI Pmod (W25Q128JV flash with the Quad Enable bit set, as shipped by the TT store) on the
-bidirectional Pmod header, for the flash stream. Without it the chip works as TMAC v1. The two PSRAM chip
-selects (`uio[6]`, `uio[7]`) are driven high so the RAMs stay off the bus. The devkit's RP2040 drives SPI and
-the BIST pin and must leave the `uio` pins as inputs while the chip owns the Pmod.
+The Tiny Tapeout QSPI Pmod on the bidirectional Pmod header: the W25Q128JV flash (Quad Enable bit set, as
+shipped by the TT store) holds the weight stream, and PSRAM A (APS6404L, /CE on `uio[6]`) holds activation
+vectors for ARUN. PSRAM B's select (`uio[7]`) is always driven high. The flash and RAM A share SCK and
+IO0–IO3; the chip never selects both at once. Without the Pmod the chip works as TMAC v1; with a Pmod but
+no use of the RAM opcodes it works as TMAC2. The devkit's RP2040 drives SPI and the BIST pin and must leave
+the `uio` pins as inputs while the chip owns the Pmod.

@@ -1,17 +1,36 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-# TMAC2C: TMAC2 plus activations kept in the QSPI Pmod's PSRAM (option C, in development)
+# TMAC2C: TMAC2 plus activations kept in the QSPI Pmod's PSRAM (option C)
 
-TMAC2C is [TMAC2](https://github.com/Muhammad-Sohair/tt-ternary-mac-v2) (tag `signoff-a`, the TT SKY 26d
-submission) with one addition: activation vectors are written once into the PSRAM chips on the Tiny Tapeout
-QSPI Pmod and re-read by the chip for every row group, so the host no longer re-sends them over SPI. The
-4 × 5 array, the flash weight streamer and everything else are A's, unchanged. Top module
-`tt_um_msohair_tmac2c`, 2x2 tiles (estimate).
+TMAC2C is [TMAC2](https://github.com/Muhammad-Sohair/tt-ternary-mac-v2) (tag `signoff-a`) with one
+addition: an activation vector is written once into PSRAM A on the Tiny Tapeout QSPI Pmod and re-read by
+the chip for every row group, so the host no longer re-sends it over SPI. The flash and the PSRAM share the
+Pmod's SCK and IO0–IO3: the chip pauses the flash stream, reads 10 activation bytes (two 5-byte chunks)
+from the RAM, and resumes the flash at the next byte. The 4 × 5 array, the flash weight streamer and every
+TMAC2 and v1 command are unchanged. Top module `tt_um_msohair_tmac2c`, 2x2 tiles, 50 MHz.
 
-**Status:** seeded from `signoff-a` on 4 Nov 2026; RTL for the PSRAM path not written yet (gated on the
-datasheet check). Not signed off, not submitted. Plan, gates and rules: [notes/v2c_00](notes/v2c_00_plan_and_gates.md).
+**Status:** signed off with the Tiny Tapeout SKY130 flow; **not fabricated**. Tag `signoff-c` = commit
+debe305, GDS run 41912700855 (LibreLane 3.0.14): 79.3 % utilisation; 0 slew, cap and fanout violations,
+setup and hold met at all 9 corners; DRC, LVS and antenna clean; precheck passed. A's 14 tests, C's 11 and
+the devkit RAM stages pass at RTL; A's and C's suites also pass on the netlist at unit delay and with SDF
+back-annotation at three corners. Every number and its source: [notes/v2c_06](notes/v2c_06_signoff_evidence.md).
 
-## v2 notes
+## TMAC2C notes (v2c)
+
+- [v2c_00 plan and gates](notes/v2c_00_plan_and_gates.md): the owner's rules, the three gates, progress log.
+- [v2c_01 datasheets](notes/v2c_01_datasheets.md): APS6404L and W25Q128JV facts with section numbers;
+  tCEM = 8 µs forces short RAM bursts; the open [UNKNOWN] list.
+- [v2c_02 spec](notes/v2c_02_spec.md): shared-bus arbitration (decision R1: resume the flash at a byte
+  address), RAM command choice, the per-token speed estimate.
+- [v2c_03 RTL and verification](notes/v2c_03_rtl_and_verification.md): what changed from A, the strict
+  shared-bus model, bugs found by the tests.
+- [v2c_04 switching a TT submission](notes/v2c_04_switching_a_tt_submission.md): what TT's docs say.
+- [v2c_05 gate-level X and mutant #19](notes/v2c_05_gate_level_x_and_mutant_19.md): synchronous resets
+  synthesised into logic that never resolves X in simulation; the equivalence proof for the one surviving
+  mutant.
+- [v2c_06 sign-off evidence](notes/v2c_06_signoff_evidence.md): one table, SDF method and its limits.
+
+## v2 notes (TMAC2, inherited)
 
 - [v2_00 plan and rules](notes/v2_00_plan_and_rules.md): the owner's go/no-go rules and the progress log.
 - [v2_01 spec](notes/v2_01_spec.md): options A/B/C, two corrections to earlier estimates.
@@ -25,9 +44,10 @@ The v1 sign-off numbers and notes below describe the v1 chip (tag `signoff-v7`),
 ```
 SPI (mode 0) -> command decoder -> packed weight bytes -> trit decoder -> W[4][5] (2-bit codes)
                                 -> int8 activations a[5] ------------------------------+
+QSPI Pmod: flash (6Bh stream, 4 B/chunk) -> W     PSRAM A (EBh, 10 B/visit) -> a       |
 BIST (LFSR -> core -> MISR) -mux->  4 rows x 5 ternary PEs: dot = sum (a XOR neg)&nz + popcount(neg)
                                     pipelined 24-bit saturating accumulators
-MISO <- status / sat16(acc >>> shift) / raw 24-bit / weights / BIST signature
+MISO <- status / sat16(acc >>> shift) / raw 24-bit / weights / BIST signature / FSTAT / ASTAT
 ```
 
 ## The engineering story (the useful part)
@@ -52,10 +72,15 @@ The `notes/` folder is a log of what happened, including the mistakes:
 
 ```
 python -m venv .venv && .venv\Scripts\pip install -r test/requirements.txt
-cd test && mingw32-make                       # RTL simulation (iverilog 12 + cocotb 2.1)
+cd test && mingw32-make                       # RTL simulation (iverilog 12 + cocotb 2.1): A's test.py
+mingw32-make COCOTB_TEST_MODULES=test_c       # C's RAM path (also test_float, test_reset, test_devkit_c)
 mingw32-make GATES=yes                        # gate level: netlist from the gds action, PDK_ROOT set
 python tmac_model.py --write-rtl              # regenerate the BIST signature after model/BIST changes
 ```
+
+SDF back-annotated gate-level simulation: [test/sdf/README.md](test/sdf/README.md). Mutation testing:
+from `test/`, with the venv's Scripts first on PATH, `python mutate_c.py` (mutant 0 is the no-mutation
+control). The test list is in [test/README.md](test/README.md).
 
 Hardening runs in GitHub Actions (`.github/workflows/gds.yaml`). The SKY130 cell models for gate-level
 simulation come from `ciel` (`ciel enable --pdk-family sky130 -l sky130_fd_sc_hd <version>`).
