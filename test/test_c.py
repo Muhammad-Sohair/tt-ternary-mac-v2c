@@ -81,6 +81,13 @@ class PmodBus:
     async def _run(self):
         dut = self.dut
         prev = None
+        vo0 = dut.uio_out.value
+        if vo0.is_resolvable:
+            # Start from the pins as they are now. Without this the first uio_out change only
+            # initialised `prev`, so a flash /CS fall that was the bus's first event (LOAD_FC flow with
+            # no RAM command before FSTART) was never seen and the flash never answered (found 8 Dec,
+            # notes/v2c_07 §2.5). Every earlier test issued a RAM command first, so none was affected.
+            prev = ((int(vo0) >> F_CS) & 1, (int(vo0) >> SCK) & 1)
         while True:
             await dut.uio_out.value_change
             vo, ve = dut.uio_out.value, dut.uio_oe.value
