@@ -263,3 +263,64 @@ binary in .gitattributes.
 - Ruling: mutation runs in 4 shards on separate copies (same mutants, same two test runs each).
 - Ruling: AWRITE at /8 is sent as one command at SPI f_clk/24 (docs/info.md's rule) instead of test_c's
   one-AWRITE-per-byte helper.
+
+## Phase 3 — design-space exploration (started 8 Dec, owner asleep; rules: O2 RTL and O5 wait for the owner)
+
+### O2 — flash re-open: EBh instead of 6Bh (datasheet check done; RTL NOT started, waiting for the owner)
+
+Source: Winbond W25Q128JV datasheet **Revision F, 27 Mar 2018** (the revision v2c_01 cites), downloaded
+8 Dec from the URL in v2c_01 §8, 78 pages, sha256 809f066e…; text extracted with pypdf. `[VERIFIED]`:
+
+| question | answer | where |
+|---|---|---|
+| EBh clock count before data (SPI mode, QE = 1) | **20 clocks**: instruction 8 (IO0) + address 6 (A23–A0 on IO0–IO3, 4 bits per clock) + mode bits M7–M0 2 + 4 dummy clocks; data from clock 20 | §8.2.11 p.33 text ("four Dummy clocks are required in SPI mode") and Fig. 24a; Table 2 (§8.1.3) row "EBh A23-A16 A15-A8 A7-A0 Dummy(11) Dummy Dummy (D7-D0)" |
+| 6Bh, for comparison | 40 clocks: 8 + 24 (address on IO0) + 8 dummy (v2_02, Fig. 20); the meter confirms 47 SCK rises for one open + one 4-byte chunk (40 + 8 − 1) | Table 2 row "6Bh"; test_trilm `setup.fstart.flash_sck` = 47 |
+| Continuous-read ("XIP") mode on this part? | **No.** The W25Q128JV defines no continuous-read mode: note 11 of Table 2 "The first dummy is M7-M0 should be set to Fxh"; Fig. 24a caption "(M7-M0 should be set to Fxh)"; §8.2.24/§8.2.25: "The 'Continuous Read Mode' bits M(7-0) must be set to Fxh". Unlike the older W25Q128FV, there is no M5–4 = 10b option, so the instruction byte cannot be skipped on a re-open | p.24, p.34, p.48, p.49 |
+| How is the mode exited / can a reset leave the flash stuck in it? | **Moot**: with M7–0 = Fxh every EBh is a complete, self-contained command ended by /CS high; there is no mode to be stuck in. (The datasheet's Enable Reset 66h + Reset 99h, §8.2.37, exists, but nothing depends on it) | as above |
+| v2c_01 [UNKNOWN] #5, note 6 "4-bytes address alignment for Quad Read" | The note is attached to the **heading of the whole AC table** ("9.6 AC Electrical Characteristics(6)", p.66), not to one instruction or parameter; the datasheet does not say more. **For C it is satisfied either way**: chunks are 4 bytes, streams start on 256-byte pages, and the arbiter pauses the flash only between chunks (`X_ACQ` waits for `!f_busy`), so every 6Bh (and any EBh) re-open address is a multiple of 4. Status: **[VERIFIED from RTL structure]**; an O2 testbench would add an assertion on every flash command address | p.66; `tt_um_msohair_tmac2c.v` X_ACQ/X_RCHK, `qspi_fetch.v` CHUNK |
+
+**Consequence for C [CALCULATED]:** EBh shortens each re-open from 40 to 20 SCK. SCK per chunk
+(v2c_02 §4 form) goes from 18 + 60/m to **18 + 40/m**: at m = 2, 48 → 38 SCK (−21 %). The modelled
+seconds per token (calibrated model, O1a) are in the DSE table.
+
+**What the RTL change would be (proposal, not started):** in C's `qspi_fetch`, an EBh variant
+selected by a spare FCFG bit (bit 4; reset value 0 = 6Bh, so A/v1 behaviour and the reset state stay
+identical): drive the 24-bit address and M7–0 = F0h on IO0–IO3 for 8 clocks (IO1–IO3 output enables
+already exist for the RAM path), release all four lines for the 4 dummy clocks, then read as now.
+Testbench: the flash model learns EBh (with a check that M7–4 = Fh), PmodBus allows the chip to drive
+IO1–IO3 during the EBh address phase only, and asserts every quad-read address is a multiple of 4.
+Risk: IO1–IO3 turnaround at /2 (25 MHz): the chip must release IO0–IO3 before the flash drives after
+the dummy clocks (4 clocks = 160 ns at 25 MHz; the flash drives only after the last dummy fall).
+**Waiting for the owner's go-ahead (brief §7: report before O2's RTL).**
+
+## State at stop (8 Dec ~03:45, usage limit) — read this first next session
+
+Phase 2 (all on paper/sim; logs and summary.json under E:\extras\portfolio\ternary-silicon\runs\):
+- **2A reproduced, all pass** (`runs/p2a`, `python tools/p2_table.py ../runs/p2a`): A test.py 14/14 RTL,
+  unit GL (TMAC_GL_SLOW=1), SDF max_ss/min_ff/nom_tt; test_c 10/10 and test_float 1/1 RTL/GL/SDF x3;
+  test_reset RTL+GL; test_devkit 3/3, test_devkit_c 1/1 (RTL); X scan clean; 0 SDF errors; mutation
+  control survived, 26/27 caught, survivor #19 only.
+- **2B TriLM**: unit GL and SDF max_ss/min_ff, 8 groups (32 outputs x full K) bit-exact, cos 0.99994;
+  RTL and GL cycle-identical (group 0 at /4: 21,735 clk, flash SCK 2,852, RAM SCK 2,018, 52 opens,
+  52 RAM reads). Full-matrix RTL runs in `runs/p2b` FAILED at group 127 by design of my own check
+  (final prefetch reads erased flash -> ILLEGAL); fixed in 6dba1ed (terminator chunk).
+- **Still running when I stopped** (background, local): `runs/p2_final_testc` (test_c at 5 levels on
+  the PmodBus fix) and `runs/p2_final_trilm` (5 full-matrix RTL + 3 GL/SDF TriLM jobs on 6dba1ed).
+  Check `runs/p2_final_*_driver.log` for "ALL DONE", then
+  `python tools/p2_table.py ../runs/p2a ../runs/p2_final_testc ../runs/p2_final_trilm`.
+- Whole-model stretch (`runs/trilm_wholemodel.json`): 20 prompts x 17 positions, top-1 318/340
+  (93.5 %), top-5 94.6 %, logit cos mean 0.99867 (min 0.98448), all shifts 0 (max |acc| 25,046),
+  vectorised path = matvec_c on 24 sampled pairs.
+- Testbench bug found and fixed (7ee229a): PmodBus missed a flash /CS fall that was the bus's first event.
+
+Phase 3:
+- O1a: `tools/throughput_model.py` written, NOT yet calibrated (needs the p2_final_trilm RTL JSONs
+  with x_busy). Measured fact for it: each select window has one SCK rise fewer than the nominal count.
+- O1b: CI power run 47934523173 (unit + SDF nom_tt): simulations OK (window 1.03 ms, 4,096 MACs), but
+  **the OpenSTA step produced no reports** — debug from the artifact's `sta_*.log`
+  (`runs/power_ci_47934523173`). Flow's vectorless: nom_tt 4.23 mW; metrics.json's 4.98 mW = max_ff.
+- O2: datasheet check done (section above); RTL waits for the owner.
+- O3: not started (model only: QPI header 20 -> 14 SCK).
+- O4: per-module Yosys estimate done (core 47 %, top glue 25 %); rejunity HA/FA claim verified from
+  its README; plan: generated Dadda CSA of sky130 fa/ha cells under `ifdef SYNTHESIS` (Yosys defines it,
+  checked) on `opt/csa-hafa`. Nothing implemented yet.

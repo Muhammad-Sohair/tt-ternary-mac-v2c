@@ -13,6 +13,7 @@ LEVEL = {"rtl": "RTL", "gl": "GL unit delay", "sdf": "SDF", "mut": "RTL mutation
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     recs = {}
     src = {}
     for d in sys.argv[1:]:
