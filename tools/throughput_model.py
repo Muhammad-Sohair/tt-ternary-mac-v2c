@@ -88,6 +88,14 @@ def group_clk_a(p, n):
     return max(spi, fetch) + host, max(spi, fetch), host, None
 
 
+def group_clk_v1(p, n):
+    """v1 (SPI only): per chunk LOAD_W (1 + R bytes) and LOAD_AC (1 + 5 bytes, computes after the 5th);
+    host-SPI bound; plus CLEAR and READ_ACC per group."""
+    per_chunk = xfer_clk(1 + p.rows, p.half) + xfer_clk(1 + COLS, p.half)
+    host = xfer_clk(1, p.half) + xfer_clk(1 + 2 * p.rows, p.half)
+    return n * per_chunk + host, n * per_chunk, host, None
+
+
 def token_seconds(p):
     mats, w = workload(p.rows)
     t_busy = t_host = t_setup = 0
@@ -101,11 +109,14 @@ def token_seconds(p):
                 spi = xfer_clk(4 + COLS * chunks, p.half)
                 ram = COLS * chunks * (p.s * p.ram_write_sck + p.awrite_gap)
                 t_setup += max(spi, ram)
+        elif p.path == "v1":
+            g, busy, host, _ = group_clk_v1(p, chunks)
         else:
             g, busy, host, _ = group_clk_a(p, chunks)
         t_busy += groups * busy
         t_host += groups * host
-        t_setup += xfer_clk(3, p.half) + p.s * (p.h_flash + 2 * p.rows) + 20   # FSTART + first chunk
+        if p.path != "v1":
+            t_setup += xfer_clk(3, p.half) + p.s * (p.h_flash + 2 * p.rows) + 20   # FSTART + first chunk
     tot = t_busy + t_host + t_setup
     return dict(seconds=tot / F_CLK, chip_s=t_busy / F_CLK, host_s=t_host / F_CLK, setup_s=t_setup / F_CLK,
                 **w)

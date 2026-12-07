@@ -43,9 +43,12 @@ def run(work, files, defines, flatten):
     shutil.copy(LIB, work / "tt.lib")
     d = " ".join(f"-D{x}" for x in defines)
     reads = "\n".join(f"read_verilog -sv {d} src/{f.name}" for f in files)
-    ys = f"""{reads}
+    keep = "" if flatten else ("setattr -mod -set keep_hierarchy 1 *tmac_core* *qspi_fetch* *psram_ctl* "
+                               "*spi_slave* *tmac_bist* *trit_decoder*\n")
+    ys = f"""read_liberty -lib tt.lib
+{reads}
 hierarchy -check -top {TOP}
-synth -top {TOP} {'-flatten' if flatten else ''}
+{keep}synth -top {TOP} -flatten
 dfflibmap -liberty tt.lib
 abc -liberty tt.lib -D 20000
 opt_clean -purge
@@ -60,15 +63,13 @@ stat -liberty tt.lib
 
 
 def parse(log):
-    """module -> (cells, area) from the last 'stat' block of each module."""
-    out = {}
-    for m in re.finditer(r"=== (\S+) ===(.*?)(?==== |\Z)", log, re.S):
-        name, body = m.group(1), m.group(2)
-        a = re.search(r"Chip area for (?:module|top module) '\\?\S+': ([\d.]+)", body)
-        c = re.search(r"^\s+(\d+)\s+(?:[\d.E+]+\s+)?cells\s*$", body, re.M)
-        out[name] = dict(area=float(a.group(1)) if a else None, cells=int(c.group(1)) if c else None)
-    tot = re.findall(r"Chip area for top module '\\?\S+': ([\d.]+)", log)
-    return out, float(tot[-1]) if tot else None
+    """Per-module chip area from the last (liberty) stat; total = sum (each kept module is used once)."""
+    sec = log.rsplit("Printing statistics", 1)[-1]
+    mods = {}
+    for name, area in re.findall(r"Chip area for module '(.+?)': ([\d.]+)", sec):
+        short = name.split("\\")[-1]          # '$paramod$...\tmac_core' or '\tt_um_...' -> module name
+        mods[short] = dict(area=float(area))
+    return mods, sum(v["area"] for v in mods.values())
 
 
 def main():
@@ -94,7 +95,7 @@ def main():
     h = res["hier"]["modules"]
     print(f"flat total {res['flat']['total']:.1f} um2; hierarchical total {res['hier']['total']:.1f} um2")
     for k, v in sorted(h.items(), key=lambda kv: -(kv[1]['area'] or 0)):
-        print(f"  {k:40s} {v['area'] or 0:10.1f} um2  {v['cells'] or 0:6d} cells")
+        print(f"  {k:30s} {v['area']:10.1f} um2")
 
 
 if __name__ == "__main__":

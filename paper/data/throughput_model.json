@@ -227,6 +227,15 @@
    "chip_s": 15.537,
    "host_s": 0.482,
    "setup_s": 0.001
+  },
+  {
+   "label": "v1 (SPI only, R=4)",
+   "path": "v1",
+   "div": 1,
+   "seconds": 71.095,
+   "chip_s": 70.551,
+   "host_s": 0.544,
+   "setup_s": 0.0
   }
  ]
 }
