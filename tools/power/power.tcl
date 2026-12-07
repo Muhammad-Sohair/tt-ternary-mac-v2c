@@ -4,7 +4,10 @@
 # of the matching RC corner), VCD (rebased activity dump, scope tb/user_project), OUT (report prefix).
 # Prints the vectorless report first (same inputs as the flow's 56-openroad-stapostpnr step, which used
 # OpenSTA's default activities), then the VCD-annotated one.
-foreach v {LIB NL SDC SPEF VCD OUT} { set $v $::env($v) }
+foreach v {LIB NL SDC SPEF VCD OUT TLEF LEF} { set $v $::env($v) }
+# OpenROAD's link_design needs the technology and cell LEFs (ORD-2010 otherwise; first CI run 47934523173)
+read_lef $TLEF
+read_lef $LEF
 read_liberty $LIB
 read_verilog $NL
 link_design tt_um_msohair_tmac2c

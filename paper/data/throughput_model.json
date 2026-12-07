@@ -1,0 +1,232 @@
+{
+ "fit": {
+  "a": -1.3846153846153824,
+  "b": 23.248987854251013,
+  "c": -254.94736842105294
+ },
+ "rows": [
+  {
+   "label": "C as signed off (6Bh, SPI RAM, m=2, R=4)",
+   "div": 0,
+   "seconds": 6.17,
+   "chip_s": 5.069,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "O2 EBh re-open (20 SCK)",
+   "div": 0,
+   "h_flash": 20,
+   "seconds": 5.193,
+   "chip_s": 4.093,
+   "host_s": 0.983,
+   "setup_s": 0.117
+  },
+  {
+   "label": "O3 QPI RAM header (14 SCK)",
+   "div": 0,
+   "h_ram": 14,
+   "seconds": 5.877,
+   "chip_s": 4.776,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "O2+O3",
+   "div": 0,
+   "h_flash": 20,
+   "h_ram": 14,
+   "seconds": 4.9,
+   "chip_s": 3.8,
+   "host_s": 0.983,
+   "setup_s": 0.117
+  },
+  {
+   "label": "m=3",
+   "div": 0,
+   "m": 3,
+   "seconds": 5.048,
+   "chip_s": 3.947,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=4",
+   "div": 0,
+   "m": 4,
+   "seconds": 4.455,
+   "chip_s": 3.355,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=7",
+   "div": 0,
+   "m": 7,
+   "seconds": 3.73,
+   "chip_s": 2.63,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=4 + O2",
+   "div": 0,
+   "m": 4,
+   "h_flash": 20,
+   "seconds": 3.967,
+   "chip_s": 2.866,
+   "host_s": 0.983,
+   "setup_s": 0.117
+  },
+  {
+   "label": "R=8 (3x2), m=2",
+   "div": 0,
+   "rows": 8,
+   "seconds": 3.741,
+   "chip_s": 2.922,
+   "host_s": 0.701,
+   "setup_s": 0.118
+  },
+  {
+   "label": "R=8, m=4, O2",
+   "div": 0,
+   "rows": 8,
+   "m": 4,
+   "h_flash": 20,
+   "seconds": 2.64,
+   "chip_s": 1.821,
+   "host_s": 0.701,
+   "setup_s": 0.118
+  },
+  {
+   "label": "host SPI f_clk/8 (HALF 4)",
+   "div": 0,
+   "half": 4,
+   "seconds": 5.62,
+   "chip_s": 5.069,
+   "host_s": 0.492,
+   "setup_s": 0.059
+  },
+  {
+   "label": "C as signed off (6Bh, SPI RAM, m=2, R=4)",
+   "div": 1,
+   "seconds": 10.776,
+   "chip_s": 9.676,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "O2 EBh re-open (20 SCK)",
+   "div": 1,
+   "h_flash": 20,
+   "seconds": 8.823,
+   "chip_s": 7.723,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "O3 QPI RAM header (14 SCK)",
+   "div": 1,
+   "h_ram": 14,
+   "seconds": 10.191,
+   "chip_s": 9.09,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "O2+O3",
+   "div": 1,
+   "h_flash": 20,
+   "h_ram": 14,
+   "seconds": 8.237,
+   "chip_s": 7.137,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=3",
+   "div": 1,
+   "m": 3,
+   "seconds": 8.718,
+   "chip_s": 7.617,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=4",
+   "div": 1,
+   "m": 4,
+   "seconds": 7.631,
+   "chip_s": 6.53,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=7",
+   "div": 1,
+   "m": 7,
+   "seconds": 6.301,
+   "chip_s": 5.2,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "m=4 + O2",
+   "div": 1,
+   "m": 4,
+   "h_flash": 20,
+   "seconds": 6.654,
+   "chip_s": 5.554,
+   "host_s": 0.983,
+   "setup_s": 0.118
+  },
+  {
+   "label": "R=8 (3x2), m=2",
+   "div": 1,
+   "rows": 8,
+   "seconds": 6.432,
+   "chip_s": 5.613,
+   "host_s": 0.701,
+   "setup_s": 0.118
+  },
+  {
+   "label": "R=8, m=4, O2",
+   "div": 1,
+   "rows": 8,
+   "m": 4,
+   "h_flash": 20,
+   "seconds": 4.371,
+   "chip_s": 3.552,
+   "host_s": 0.701,
+   "setup_s": 0.118
+  },
+  {
+   "label": "host SPI f_clk/8 (HALF 4)",
+   "div": 1,
+   "half": 4,
+   "seconds": 10.231,
+   "chip_s": 9.676,
+   "host_s": 0.492,
+   "setup_s": 0.064
+  },
+  {
+   "label": "A (LOAD_FC, R=4)",
+   "path": "a",
+   "div": 1,
+   "seconds": 31.619,
+   "chip_s": 31.074,
+   "host_s": 0.544,
+   "setup_s": 0.001
+  },
+  {
+   "label": "B-like (LOAD_FC, R=8)",
+   "path": "a",
+   "rows": 8,
+   "div": 1,
+   "seconds": 16.02,
+   "chip_s": 15.537,
+   "host_s": 0.482,
+   "setup_s": 0.001
+  }
+ ]
+}

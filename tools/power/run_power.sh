@@ -52,6 +52,8 @@ for corner in "tt:tt_025C_1v80:nom" "ss:ss_100C_1v60:max" "ff:ff_n40C_1v95:min";
   SPEF=$(ls $W/final/spef/$rc/*.spef | head -1)
   docker run --rm -v "$ROOT":/w -v "$(readlink -f "$PDK_ROOT/sky130A")":/pdk/sky130A -w /w \
     -e LIB=/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__${lib}.lib \
+    -e TLEF=/pdk/sky130A/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__${rc}.tlef \
+    -e LEF=/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef \
     -e NL="/w/${NL#$ROOT/}" -e SDC="/w/${SDC#$ROOT/}" -e SPEF="/w/${SPEF#$ROOT/}" \
     -e VCD="/w/${OUT#$ROOT/}/power0.vcd" -e OUT="/w/${OUT#$ROOT/}/$tag" \
     ghcr.io/librelane/librelane:3.0.14 openroad -no_init -exit /w/tools/power/power.tcl > "$OUT/sta_$tag.log" 2>&1 \
