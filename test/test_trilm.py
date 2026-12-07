@@ -46,7 +46,7 @@ from psram_model import APS6404L_3SQR_SN
 from test import (GL, HALF, OP_CLEAR, OP_FCFG, OP_FSTART, OP_LOAD_FC, OP_SHIFT, UO_MISO,
                   check_all, image_at, set_ui, start, uo_bit, wait_ready, xfer)
 from test_c import PmodBus, ainit, astat, check_c, wait_ram_idle
-from tmac_model import COLS, OP_ARUN, OP_AWRITE, ROWS, TMAC2C, matvec_c, pack_acts, pack_stream
+from tmac_model import COLS, NBYTES, OP_ARUN, OP_AWRITE, ROWS, TMAC2C, matvec_c, pack_acts, pack_stream
 
 _HERE = pathlib.Path(__file__).resolve().parent      # test/, or test/sdf/ when the SDF harness copies us
 DATA = next((p for p in (_HERE / "data" / "trilm", _HERE.parent / "data" / "trilm") if p.exists()),
@@ -175,6 +175,11 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     ng = os.environ.get("TRILM_GROUPS", "all")
     ng = groups if ng == "all" else min(int(ng), groups)
     shift = meta["req_shift"]
+    # Flash layout rule: the stream is followed by one all-zero chunk (0x79 = sum(1 * 3^k), five 0
+    # weights per row). After each compute the chip prefetches the next chunk, so after the LAST row
+    # group it reads one chunk past the matrix; on erased flash that is 0xFF (illegal: loads zeros and
+    # sets the sticky ILLEGAL flag, chip and model alike - seen in the first /2 run, v2c_07 §2.5).
+    image = list(stream) + [0x79] * NBYTES
 
     # golden: matvec_c over the whole matrix, and plain integer arithmetic
     gold_groups, _ = matvec_c(W, x, flash_page=PAGE, act_base=BASE)
@@ -183,8 +188,8 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     assert gold[:len(W)] == y_int, "golden model differs from integer arithmetic"
 
     await start(dut)
-    bus = PmodBus(dut, image_at(PAGE, stream))
-    m = TMAC2C(flash=image_at(PAGE, stream))
+    bus = PmodBus(dut, image_at(PAGE, image))
+    m = TMAC2C(flash=image_at(PAGE, image))
     meter = Meter(dut, bus)
     t0 = meter.snap()
 
