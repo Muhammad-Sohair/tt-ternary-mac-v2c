@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.gds binary
+*.w3 binary
+*.act_i8 binary

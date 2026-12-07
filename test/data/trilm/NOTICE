@@ -1,0 +1,15 @@
+Files trilm99m_*.w3, trilm99m_*.act_i8 and trilm99m_*.json in this folder are derived from the
+model SpectraSuite/TriLM_99M_Unpacked (https://huggingface.co/SpectraSuite/TriLM_99M_Unpacked),
+revision 61cd2c766000fc544595d6570ad1990017d0cb43, by the Spectra authors (arXiv 2407.12327),
+licensed under the Apache License, Version 2.0 (model card, checked 2026-12-08). A copy of that
+licence is the LICENSE file at the root of this repository.
+
+Modifications (made by tools/trilm_extract.py in this repository):
+- one weight tensor per file pair, divided by its per-tensor scale to exactly {-1, 0, +1} and
+  re-encoded five weights per byte in base 3 (row-major); the scale is kept in the .json;
+- the float input of that projection for each token of one fixed prompt, captured from the float32
+  model and quantised to int8 (per-token absmax, round half to even, clamp to +-127);
+- the projection's float32 output for the same tokens, kept as the reference in the .json.
+
+These files are test vectors for a hardware simulation. They are not the model, and the Spectra
+authors do not endorse this project.
