@@ -21,3 +21,5 @@ practice/*/src/config_merged.json
 /test/gate_level_netlist.v
 rtl_dev/.syn/
 .syn/
+test/trilm_result_*.json
+test/xscan_report.json

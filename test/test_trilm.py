@@ -48,7 +48,9 @@ from test import (GL, HALF, OP_CLEAR, OP_FCFG, OP_FSTART, OP_LOAD_FC, OP_SHIFT, 
 from test_c import PmodBus, ainit, astat, check_c, wait_ram_idle
 from tmac_model import COLS, OP_ARUN, OP_AWRITE, ROWS, TMAC2C, matvec_c, pack_acts, pack_stream
 
-DATA = pathlib.Path(__file__).resolve().parent / "data" / "trilm"
+_HERE = pathlib.Path(__file__).resolve().parent      # test/, or test/sdf/ when the SDF harness copies us
+DATA = next((p for p in (_HERE / "data" / "trilm", _HERE.parent / "data" / "trilm") if p.exists()),
+            _HERE / "data" / "trilm")
 PAGE = 0x0001            # flash image at 0x000100, as the devkit's F2/R2
 BASE = 0x000000          # activations at RAM address 0
 F_CS, SCK, RA_CS = 0, 3, 6

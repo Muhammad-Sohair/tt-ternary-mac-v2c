@@ -34,6 +34,23 @@ ROOT = Path(__file__).resolve().parent.parent
 CORNERS = ("max_ss_100C_1v60", "min_ff_n40C_1v95", "nom_tt_025C_1v80")
 
 
+def job_list_trilm(gl_groups):
+    """Phase 2B: the TriLM projection. Full matrix at RTL; gl_groups row groups at gate level."""
+    T = dict(module="test_trilm")
+    J = []
+    for name, filt in (("c_div4", "test_trilm_projection_c$"), ("c_div2", "test_trilm_projection_c_div2"),
+                       ("c_div8", "test_trilm_projection_c_div8"), ("a_div4", "test_trilm_projection_a_loadfc"),
+                       ("c_down", "test_trilm_down_proj_c")):
+        J.append(dict(T, name=f"rtl_trilm_{name}", level="rtl", env={"COCOTB_TEST_FILTER": filt}))
+    g = {"TRILM_GROUPS": str(gl_groups)}
+    J.append(dict(T, name=f"gl_trilm_c_div4_g{gl_groups}", level="gl",
+                  env=dict(g, COCOTB_TEST_FILTER="test_trilm_projection_c$")))
+    for c in ("max_ss_100C_1v60", "min_ff_n40C_1v95"):
+        J.append(dict(T, name=f"sdf_{c[:6]}_trilm_c_div4_g{gl_groups}", level="sdf", corner=c,
+                      env=dict(g, GATES="yes", COCOTB_TEST_FILTER="test_trilm_projection_c$")))
+    return J
+
+
 def job_list(mut_shards):
     J = []
     for m in ("test", "test_c", "test_float", "test_devkit", "test_devkit_c", "test_reset"):
@@ -134,6 +151,12 @@ def run_job(j, a):
         if j["module"] == "test_xscan" and (tdir / "xscan_report.json").exists():
             r = json.loads((tdir / "xscan_report.json").read_text())
             rec.update(xscan_nets=r["nets"], xscan_first_x=r["first_x_cycle"], netlist_md5=r.get("netlist_md5"))
+        for f in list(tdir.glob("trilm_result_*.json")) + list(tdir.glob("xscan_report.json")):
+            shutil.copy(f, Path(a.out) / f"{j['name']}__{f.name}")
+            if f.name.startswith("trilm_result_"):
+                r = json.loads(f.read_text())
+                rec.update(trilm_outputs=r["outputs_checked"], trilm_cos=r["dequant"]["cosine"],
+                           trilm_clk=r["total"]["clk"])
     rec["make_rc"] = p.returncode
     rec["wall_s"] = round(time.time() - t0, 1)
     log_path.write_text(log, encoding="utf-8")
@@ -152,10 +175,12 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--mut-shards", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="keep the work copies")
+    ap.add_argument("--set", default="p2a", choices=("p2a", "trilm"), help="p2a: regression; trilm: Phase 2B")
+    ap.add_argument("--gl-groups", type=int, default=8)
     a = ap.parse_args()
     a.out, a.netlist, a.sdf_dir = (str(Path(p).resolve()) for p in (a.out, a.netlist, a.sdf_dir))
     Path(a.out).mkdir(parents=True, exist_ok=True)
-    jobs = job_list(a.mut_shards)
+    jobs = job_list(a.mut_shards) if a.set == "p2a" else job_list_trilm(a.gl_groups)
     if a.only:
         keep = set(a.only.split(","))
         jobs = [j for j in jobs if j["name"] in keep]
@@ -177,7 +202,7 @@ def main():
     recs.sort(key=lambda r: r["name"])
     (Path(a.out) / "summary.json").write_text(json.dumps(recs, indent=1, default=str))
     cols = ["name", "level", "module", "corner", "tests", "passed", "failed", "skipped", "caught", "survived",
-            "sdf_errors", "sdf_warnings", "xscan_first_x", "sim_ns", "real_s", "wall_s", "make_rc", "rev", "error"]
+            "sdf_errors", "sdf_warnings", "xscan_first_x", "trilm_outputs", "trilm_cos", "trilm_clk", "sim_ns", "real_s", "wall_s", "make_rc", "rev", "error"]
     with open(Path(a.out) / "summary.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
