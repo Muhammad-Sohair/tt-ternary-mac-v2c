@@ -74,6 +74,10 @@ artifacts of each run: `tt_submission`, `GDS_logs`, `gatelevel_test_results`, `g
 | 41309116865 (B lrc2) | v2b eval/lrc2 91672c5 | 30 Jan 2027 |
 | 41316591374 (B final) | v2b eval/final 4e6bbc3 | 30 Jan 2027 |
 
+Also saved (`tt_submission` only), as known-bad inputs for validating the rebuilt X scan (§1.6):
+`C_xbad_run41888474394` (000cb05, the `a_ptr[0]` X; netlist md5 5213d332…) and `C_xbad_run41902595956`
+(b32e844, the `qspi_fetch.ptr[2]` X; md5 5f6f89b4…). Both runs concluded `failure` (their gl_test).
+
 C's run, checked after download `[VERIFIED: files in C_signoff-c_run41912700855]`:
 - netlist `tt_submission/tt_um_msohair_tmac2c.v` md5 **50f6b113266a64c4d64a5902bb95234c** = handoff's
   `50f6b113…` = `final/pnl/tt_um_msohair_tmac2c.pnl.v` (same md5);
@@ -162,6 +166,13 @@ README (status, v2c notes index, RAM path in the sketch, how to run C's suites),
 
 LibreLane locally needs Docker in WSL (needs `sudo`, i.e. the owner). Without it, synthesis/STA/power run
 in GitHub Actions on the `opt/*` and `paper/sim` branches (slower per iteration, not blocking).
+
+CI on `docs/refresh` (a3f772b; src/ = debe305) `[VERIFIED: Actions logs]`: docs workflow 47926625039
+success (datasheet builds from the new info.yaml/info.md); test workflow 47926625413: A's `test.py` at
+RTL **TESTS=14 PASS=14 FAIL=0** under `iverilog 12.0-2build2` (Ubuntu 24.04 apt) and cocotb 2.1.0, 78.55 s
+simulated-run wall time as cocotb reports it. CI therefore already provides the sign-off toolchain
+(Icarus 12 + cocotb 2.1) without any local install. GDS run 47926625929 on the same commit: its netlist
+should equal debe305's byte for byte (md5 50f6b113…) if the flow is reproducible; result logged when done.
 
 ### 1.7 Mistakes and corrections (mine)
 
