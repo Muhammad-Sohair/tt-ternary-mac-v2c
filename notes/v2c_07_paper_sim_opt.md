@@ -174,6 +174,17 @@ simulated-run wall time as cocotb reports it. CI therefore already provides the 
 (Icarus 12 + cocotb 2.1) without any local install. GDS run 47926625929 on the same commit: its netlist
 should equal debe305's byte for byte (md5 50f6b113…) if the flow is reproducible; result logged when done.
 
+**Reproducibility of the sign-off run** `[VERIFIED: run 47926625929 artifacts]`: GDS run 47926625929
+(docs/refresh, src/ = debe305) gave a netlist **byte-identical** to debe305's (md5 50f6b113…); its
+`stats/metrics.csv` differs only in the order of one line (same values); the GDS differs only in its 91
+GDSII timestamp fields (BGNLIB/BGNSTR zeroed: both 9,984,914 bytes, md5 62cbf8a3…). gds, gl_test,
+precheck, viewer all success.
+
+**All six sign-off runs downloaded** (8 Dec, 03:02): C 644 MB, A 507 MB, v1 459 MB, B main 794 MB, B lrc2
+798 MB, B final 877 MB; 4.1 GB with the two known-bad netlists. Each has all five artifacts (GDS_logs,
+gatelevel_test_results, gds_render, precheck_reports, tt_submission). Netlist md5: A a1da0a8a…, v1
+d334dbd2…, B main 13b93ca1…, B lrc2 209e3171…, B final 98726094….
+
 ### 1.7 Mistakes and corrections (mine)
 
 - My first test count read test.py as 13 tests: the regex stopped at the `)` inside
@@ -181,7 +192,74 @@ should equal debe305's byte for byte (md5 50f6b113…) if the flow is reproducib
 
 ### 1.8 Decisions needed from the owner
 
-1. Install Icarus Verilog 12 (system-wide) — see the Phase 1 report for the options.
-2. Docker engine inside WSL Ubuntu for local LibreLane (needs `sudo`), or rely on GitHub Actions.
-3. Phase 2 needs PyTorch + transformers in a project venv (user-level, not system-wide) and the ~785 MB
-   TriLM_99M_Unpacked download (contract §E); proceeding unless told otherwise.
+1. ~~Install Icarus Verilog 12~~ — owner, 8 Dec: "install and test it out, use which works best". Done, §2.1.
+2. Docker engine inside WSL Ubuntu for local LibreLane (needs `sudo`), or rely on GitHub Actions. Open;
+   not needed before O2/O4.
+3. PyTorch + transformers in a user-level venv and the TriLM download: done (§2.3), no objection raised.
+
+## Phase 2 — 8 Dec
+
+### 2.1 Local simulation toolchain (installed 8 Dec)
+
+| item | how | version `[VERIFIED: tool output]` |
+|---|---|---|
+| Icarus Verilog | `pacman -U` of MSYS2's official, signed `mingw-w64-ucrt-x86_64-iverilog-1~12.0-1` (repo.msys2.org). Icarus's own install guide recommends MSYS2 for Windows; the current MSYS2 package is 13.0, so the 12.0 build was installed explicitly to match the sign-off (v2c_06 §2) and CI (`iverilog 12.0-2build2`) | `Icarus Verilog version 12.0 (stable)`; vvp 12.0 |
+| make | MSYS2 `mingw-w64-ucrt-x86_64-make` (provides `mingw32-make`) | GNU Make 4.4.1 |
+| Python | `py -3.11 -m venv .venv` + `test/requirements.txt` | Python 3.11.9, cocotb 2.1.0, pytest 8.4.2 (as CI: 3.11, cocotb 2.1.0) |
+| PDK | ciel 3.3.0 failed on Windows (WinError 32 on its own temp file while extracting); instead the same two release assets (`fossi-foundation/ciel-releases`, tag `sky130-8afc8346…`: `common.tar.zst` 6,421,325 B, `sky130_fd_sc_hd.tar.zst` 127,299,820 B, sizes equal to the release API's) were unpacked with Python's tarfile (`filter="data"`) into `E:\extras\portfolio\ternary-silicon\pdk\ciel\sky130\versions\8afc8346…` | sha256 common be8a5483…, fd_sc_hd 17047505… |
+| ML venv (outside the repo) | `E:\extras\portfolio\ternary-silicon\venv-ml`, Python 3.11; torch from download.pytorch.org (CPU), transformers from PyPI | torch 2.15.0+cpu, transformers 5.27.0, numpy 2.4.6 |
+
+`tools/simenv.sh` sets PATH and PDK_ROOT for Git Bash. cocotb's makefiles need a POSIX `sh` on PATH: run
+from Git Bash (from PowerShell, mingw32-make falls back to cmd.exe and fails). If MSYS2 is updated with
+`pacman -Syu`, iverilog will move to 13.0 unless it is held back; check `iverilog -V` before a run.
+
+First checks: A's `test.py` RTL 14/14 (146 s wall, alone); `test_float` at gate level on debe305's
+netlist 1/1.
+
+### 2.2 Post-reset X scan rebuilt and validated
+
+`test/test_xscan.py` (commit 196b9a6), from the method in v2c_05 §1: inputs defined (ui_in = uio_in = 0,
+ena = 1), rst_n low 10 clocks, then every named net of the netlist read 1 ns before each of the next 16
+rising edges; any X/Z fails; report in `xscan_report.json`.
+
+| netlist | nets | result | matches v2c_05/06? |
+|---|---|---|---|
+| debe305 (signoff-c), md5 50f6b113 | 5,551 | **clean**, 0 X on all 16 cycles | yes ("no X after reset") |
+| run 41888474394 (000cb05), md5 5213d332 | 5,549 | X at cycle 1: `a_ptr[0]`, `_0090_`, `_2124_`, `net947` | yes: "cycle 1, 4 nets: a_ptr[0] and three nets it drives"; `_0090_`, `_2124_` are its traced fan-in |
+| run 41902595956 (b32e844), md5 5f6f89b4 | 5,564 | X at cycle 1: `u_fetch.cmd_word[2]`, `net684`, `net685`, `_0244_`, `_2778_` | yes: the `ptr[2]` loop through hold684/hold685 (v2c_06 §4) |
+
+v2c_05 counted 5,554 named nets on 41888474394; this scan counts 5,549 on the same netlist. The
+original script is lost, so the 5-net difference (probably which port or alias nets were included)
+cannot be traced; it does not change either verdict.
+
+### 2.3 Real-workload data (commit 2e97174)
+
+`tools/trilm_extract.py` with model `SpectraSuite/TriLM_99M_Unpacked`, revision
+**61cd2c766000fc544595d6570ad1990017d0cb43** (HF API, lastModified 2024-07-09), licence **Apache-2.0**
+(model card front matter and body, checked 8 Dec). All 112 ternary tensors re-checked exactly
+{−s, 0, +s}. Prompt (as zedboard-llm's reference): "The capital of France is Paris, and the capital of
+Germany is", 13 tokens; primary token = the last.
+
+| tensor | shape | s_w | zeros | max \|acc\| over 13 tokens | max-sized shift | flash image |
+|---|---|---|---|---|---|---|
+| `model.layers.8.self_attn.q_proj` | 512 × 512 | 0.376709 | 43.7 % | 2,161 | 0 | 52,736 B (128 groups × 103 chunks), sha256 5cc83cd9… |
+| `model.layers.8.mlp.down_proj` | 512 × 1280 | 0.542969 | 41.0 % | 4,680 | 0 | 131,072 B (128 × 256), stretch goal |
+
+Consistent with the contract's own calibration (PAPER_DATA §3.10 B2, 99M: q_proj max 2,270, down_proj
+4,669, every calibrated shift 0). Note on padding: every TriLM-99M dimension is 512 or 1280, so N is
+always a multiple of 4 (no row padding is exercised by real matrices); K = 512 is padded to 515 (3 zero
+columns, exercised by q_proj); K = 1280 needs none.
+
+Data committed with a NOTICE (Apache-2.0 §4: origin, licence, modifications); `*.w3`/`*.act_i8` marked
+binary in .gitattributes.
+
+### 2.4 Rulings (mine)
+
+- Ruling: activations are captured from the **float** model (no quantisation in earlier layers), then
+  quantised per the contract at this projection's input — the test isolates this layer; the
+  float-model input differs slightly from what the full hardware pipeline would feed it. Cost if wrong:
+  a re-extraction with the artifact-consuming reference (zedboard-llm `trilm_reference.py` TAPMM).
+- Ruling: `paper/sim` branches from `docs/refresh` (one v2c_07 log). Cost if wrong: one revert commit.
+- Ruling: mutation runs in 4 shards on separate copies (same mutants, same two test runs each).
+- Ruling: AWRITE at /8 is sent as one command at SPI f_clk/24 (docs/info.md's rule) instead of test_c's
+  one-AWRITE-per-byte helper.
