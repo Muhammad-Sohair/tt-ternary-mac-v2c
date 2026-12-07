@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Activity-annotated power of the sign-off netlist (OpenROAD / OpenSTA, LibreLane 3.0.14 image).
+# Environment: LIB (liberty of the corner), NL (final/nl netlist), SDC (final/sdc), SPEF (extraction
+# of the matching RC corner), VCD (rebased activity dump, scope tb/user_project), OUT (report prefix).
+# Prints the vectorless report first (same inputs as the flow's 56-openroad-stapostpnr step, which used
+# OpenSTA's default activities), then the VCD-annotated one.
+foreach v {LIB NL SDC SPEF VCD OUT} { set $v $::env($v) }
+read_liberty $LIB
+read_verilog $NL
+link_design tt_um_msohair_tmac2c
+read_sdc $SDC
+read_spef $SPEF
+puts "=== vectorless"
+report_power
+report_power > ${OUT}_vectorless.rpt
+puts "=== vcd $VCD"
+if {[catch {read_vcd -scope tb/user_project $VCD} err]} {
+  puts "read_vcd: $err; trying read_power_activities"
+  read_power_activities -scope tb/user_project -vcd $VCD
+}
+report_power
+report_power > ${OUT}_vcd.rpt
+report_power -digits 6 > ${OUT}_vcd_digits.rpt

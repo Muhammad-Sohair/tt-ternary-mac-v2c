@@ -217,7 +217,12 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     setup["fstart"] = Meter.diff(f0, meter.snap())
 
     raw_all, acc16_all, per_group = [], [], []
+    dump_from = int(os.environ.get("TRILM_DUMP_GROUP", "-1"))   # power: VCD from this group on (tb POWER_VCD)
+    window = None
     for g in range(ng):
+        if g == dump_from and hasattr(dut, "dump_on"):
+            dut.dump_on.value = 1
+            window = dict(start_ns=get_sim_time("ns"), first_group=g)
         g0 = meter.snap()
         await xfer(dut, [OP_CLEAR])
         m.clear()
@@ -254,11 +259,15 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     assert dq["cosine"] > 0.99, f"{name}: dequantised output far from the float reference: {dq}"
 
     tot = Meter.diff(t0, meter.snap())
+    if window is not None:          # the VCD runs from window start to the end of the simulation
+        gw = ng - window["first_group"]
+        window.update(end_ns=get_sim_time("ns"), groups=gw,
+                      macs_real=gw * ROWS * meta["shape"][1], chunk_computes=gw * chunks)
     res = dict(test=name, path=path, div=div, fsck_mhz=50 / (2 << div), tag=tag, tensor=meta["tensor"],
                shape=meta["shape"], token=tok, groups_run=ng, groups_total=groups, chunks=chunks,
                shift=shift, gl=GL, outputs_checked=n_out, max_abs_acc_seen=max(abs(v) for v in raw_all[:n_out]),
                dequant=dq, setup=setup, per_group=per_group, total=tot,
-               max_ram_cs_low_ns=bus.max_ram_cs_low, sim_ns=get_sim_time("ns"),
+               max_ram_cs_low_ns=bus.max_ram_cs_low, sim_ns=get_sim_time("ns"), power_window=window,
                wall_s=round(time.time() - t_wall, 1), host_spi_half_clk=HALF)
     pathlib.Path(f"trilm_result_{name}.json").write_text(json.dumps(res, indent=1))
     g = per_group[0]

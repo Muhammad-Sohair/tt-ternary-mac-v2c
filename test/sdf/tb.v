@@ -16,6 +16,12 @@ module tb ();
     // no dump in SDF runs
     #1;
   end
+`ifdef POWER_VCD
+  // Activity dump for power analysis (tools/power), as in ../tb.v
+  reg dump_on = 1'b0;
+  initial $dumpfile("power.vcd");
+  always @(posedge dump_on) $dumpvars(0, user_project);
+`endif
 
   // Wire up the inputs and outputs:
   reg clk;

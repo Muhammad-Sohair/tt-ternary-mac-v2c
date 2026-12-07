@@ -6,12 +6,20 @@
 */
 module tb ();
 
+`ifdef POWER_VCD
+  // Activity dump for power analysis (tools/power): the design only, from the moment the test
+  // raises dump_on until the simulation ends. Build with -DPOWER_VCD and run with FST= (VCD format).
+  reg dump_on = 1'b0;
+  initial $dumpfile("power.vcd");
+  always @(posedge dump_on) $dumpvars(0, user_project);
+`else
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
   initial begin
     $dumpfile("tb.fst");
     $dumpvars(0, tb);
     #1;
   end
+`endif
 
   // Wire up the inputs and outputs:
   reg clk;
