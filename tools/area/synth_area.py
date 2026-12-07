@@ -43,7 +43,8 @@ def run(work, files, defines, flatten):
     shutil.copy(LIB, work / "tt.lib")
     d = " ".join(f"-D{x}" for x in defines)
     reads = "\n".join(f"read_verilog -sv {d} src/{f.name}" for f in files)
-    ys = f"""{reads}
+    ys = f"""read_liberty -lib tt.lib
+{reads}
 hierarchy -check -top {TOP}
 synth -top {TOP} {'-flatten' if flatten else ''}
 dfflibmap -liberty tt.lib
