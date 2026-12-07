@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--mut-shards", type=int, default=4)
     ap.add_argument("--keep", action="store_true", help="keep the work copies")
     a = ap.parse_args()
+    a.out, a.netlist, a.sdf_dir = (str(Path(p).resolve()) for p in (a.out, a.netlist, a.sdf_dir))
     Path(a.out).mkdir(parents=True, exist_ok=True)
     jobs = job_list(a.mut_shards)
     if a.only:
