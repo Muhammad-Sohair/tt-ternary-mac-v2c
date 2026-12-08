@@ -428,3 +428,38 @@ run 47943224066 running; GL/SDF/X scan/mutation follow on its netlist.
 
 DSE table: `paper/data/dse.csv` (`tools/dse/build_dse.py`; hardened rows from each run's metrics.json and
 56-step power report, modelled rows from the calibrated model, labelled [CALCULATED]).
+
+### O4 result — `opt/csa-hafa` (one RTL change; flow config unchanged)
+
+CI GDS run **47943224066** (commit 79213984 = e71550e + an empty trigger commit), netlist md5 6bc6915e…;
+144 sky130 FA/HA cells in the netlist (4 rows x 36) `[VERIFIED: final/nl grep]`.
+
+| | C signoff-c (41912700855) | O4 csa-hafa (47943224066) |
+|---|---|---|
+| std-cell area | 57,536.4 um2 | **54,070.6 um2 (−6.0 %)** |
+| utilisation (2x2) | 79.29 % | **74.51 %** |
+| setup WS (worst, max_ss) | +5.228 ns | +5.734 ns |
+| hold WS (worst) | +0.100 ns (min_ff) | +0.100 ns (max_ff) |
+| clock skew, setup, max_ss (metrics.json) | 0.572 ns | 0.432 ns |
+| slew / cap / fanout | 0 / 0 / 0 | 0 / 0 / 0 |
+| DRC magic / route / LVS / antenna / precheck | 0/0/0/0/pass | 0/0/0/0/pass |
+| vectorless power nom_tt (flow max) | 4.232 (4.983) mW | 4.135 (4.862) mW |
+
+LibreLane saved twice what the Yosys estimate predicted (−6.0 % vs −2.9 %): its mapping of the original
+adder trees was larger than Yosys/ABC's.
+
+Verification on the variant's own netlist and SDF (`tools/verify_variant.sh`, `runs/O4_csa-hafa_*`):
+A test.py 14/14 at RTL, unit GL (slow incl.), SDF max_ss/min_ff/nom_tt; test_c 10/10 and test_float 1/1
+at RTL/GL/SDF x3; test_reset RTL+GL; test_devkit 3/3, test_devkit_c 1/1 RTL; **X scan clean**; test_trilm
+q_proj 8 groups at unit GL, SDF max_ss, SDF min_ff (32 outputs exact, cos 0.999941) and full q_proj and
+down_proj at RTL (512 outputs exact each); mutation control survived, 26/27 caught, survivor #19 only;
+0 SDF errors. Note: the mutation batch has no mutants inside the new adder tree (its exactness rests on
+the generator's 232,448-case check and the suites above).
+
+**Status: meets the C standard** except "reproducible CI run": re-run of 47943224066 (attempt 2) in
+progress; netlist/GDS comparison to be logged.
+
+What the freed area buys [ESTIMATE, owner's decision, O5 territory]: m = 2 needs no activation buffer
+(bytes go straight into the array); m = 3 needs 5 bytes and m = 4 10 bytes of buffer (~40/80 flops plus
+read muxes, roughly 1–2.5k um2 at the flow's ratios), i.e. ~76–78 % of 2x2 on top of O4. Modelled gain:
+m = 4 6.17 -> 4.46 s/token at 25 MHz; m = 4 + O2 3.97 s. Not attempted: brief §4 asks to ask first (O5).
