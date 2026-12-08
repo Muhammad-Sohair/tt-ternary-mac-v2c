@@ -619,3 +619,16 @@ the readout adds nothing. matvec_c (the chip's bit-exact golden model) re-checke
 - Host-side note for the devkit (from the DTR datasheet + TinyQV's docs, which leave the flash in
   continuous-read mode at start): before the first flash command, clock 8 SCK with IO0 high (/CS low)
   to force M4 = 1, or power-cycle the Pmod; otherwise 6Bh/EBh/03h would be taken as address bits.
+
+### opt/no-overfetch: explored, NOT signed off (owner: "sign off only if it's cheap")
+
+CI 47986148636 (opt/no-overfetch, O4+O2 + the change): gds, gl_test success. Metrics: util **76.35 %**
+(O2 75.11 %), stdcell 55,401.9 µm² (**+897 µm²** vs O2 for one flip-flop and a few gates: placement and
+buffering moved), setup +5.587 ns, hold +0.102 ns, skew 0.442 ns, slew 0, cap 0, **fanout 1**
+(`fanout116/X`, 9 loads vs limit 8, all 9 corners; checks.rpt), DRC/LVS/antenna 0. A fanout violation
+fails the C standard, and removing it means changing a flow setting. With the area cost on top, it is
+not cheap: **status explored**. What it showed [VERIFIED at RTL]: test_c 13/13 (new
+test_c_no_overfetch fails on the O2 RTL = RED), TriLM full matrices EBh /2, /4, /8 with no terminator
+chunk: exact, highest flash byte read = matrix end; cost +60 clk of ARUN busy per row group (/2), none
+end-to-end with the testbench host. For the paper: hosts keep the 4-byte terminator (all-zero chunk)
+after each matrix; that is the cheaper fix.
