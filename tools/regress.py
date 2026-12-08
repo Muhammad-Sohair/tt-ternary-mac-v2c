@@ -187,6 +187,7 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep the work copies")
     ap.add_argument("--set", default="p2a", choices=("p2a", "trilm"), help="p2a: regression; trilm: Phase 2B")
     ap.add_argument("--gl-groups", type=int, default=8)
+    ap.add_argument("--env", action="append", default=[], help="KEY=VAL added to every job (e.g. TRILM_EBH=1)")
     a = ap.parse_args()
     a.out, a.netlist, a.sdf_dir = (str(Path(p).resolve()) for p in (a.out, a.netlist, a.sdf_dir))
     Path(a.out).mkdir(parents=True, exist_ok=True)
@@ -194,9 +195,12 @@ def main():
     if a.only:
         keep = set(a.only.split(","))
         jobs = [j for j in jobs if j["name"] in keep]
+    extra_env = dict(e.split("=", 1) for e in a.env)
+    for j in jobs:
+        j["env"] = {**j.get("env", {}), **extra_env}
     rev = subprocess.run(["git", "-C", str(ROOT), "rev-parse", a.rev], capture_output=True, text=True).stdout.strip()
     a.rev = rev
-    print(f"rev {rev}, {len(jobs)} jobs, {a.jobs} in parallel, netlist {a.netlist}", flush=True)
+    print(f"rev {rev}, {len(jobs)} jobs, {a.jobs} in parallel, netlist {a.netlist}, env {extra_env}", flush=True)
     recs = []
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
         futs = {ex.submit(run_job, j, a): j for j in jobs}

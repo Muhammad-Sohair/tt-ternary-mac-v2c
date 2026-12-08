@@ -1,0 +1,386 @@
+{
+ "fit": {
+  "a": -1.3846153846153824,
+  "b": 23.248987854251013,
+  "c": -254.94736842105294
+ },
+ "anchor": {
+  "ce_low_ns": 6360.0,
+  "bytes": 10,
+  "div": 2
+ },
+ "tcem_ns": 8000.0,
+ "max_bytes_div8": 14,
+ "rows": [
+  {
+   "flash": "6Bh",
+   "m": 2,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 10,
+   "ce_low_ns": 1590,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 6.170004184615383,
+    "chip_s": 5.069392344615384,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 6.210810377327945,
+    "chip_s": 5.110198537327944,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 2,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 10,
+   "ce_low_ns": 3180,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 10.77648,
+    "chip_s": 9.67565312,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 10.853330992712566,
+    "chip_s": 9.752504112712566,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 2,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 10,
+   "ce_low_ns": 6360,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 19.994169550769232,
+    "chip_s": 18.888174670769235,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 20.143110143481763,
+    "chip_s": 19.037115263481763,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 3,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 15,
+   "ce_low_ns": 1988,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 5.047964268825912,
+    "chip_s": 3.9473524288259125,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 5.09204726153846,
+    "chip_s": 3.99143542153846,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 3,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 15,
+   "ce_low_ns": 3975,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 8.718094484210521,
+    "chip_s": 7.617267604210521,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 8.801499076923069,
+    "chip_s": 7.700672196923069,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 3,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 15,
+   "ce_low_ns": 7950,
+   "tcem_ok": false,
+   "plain": {
+    "seconds": 16.06309283497973,
+    "chip_s": 14.957097954979732,
+    "host_s": 0.98304
+   },
+   "refuse": null,
+   "split": {
+    "seconds": 18.939843770040483,
+    "chip_s": 17.833848890040482,
+    "host_s": 0.98304
+   },
+   "split_ce_low_ns": 6360,
+   "nopf": {
+    "seconds": 16.225140627692305,
+    "chip_s": 15.119145747692306,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 4,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 20,
+   "ce_low_ns": 2385,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 4.455297031255058,
+    "chip_s": 3.354685191255058,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 4.466612023967614,
+    "chip_s": 3.366000183967614,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 4,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 20,
+   "ce_low_ns": 4770,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 7.630844698947373,
+    "chip_s": 6.530017818947372,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 7.64871329165992,
+    "chip_s": 6.5478864116599205,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "6Bh",
+   "m": 4,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 20,
+   "ce_low_ns": 9540,
+   "tcem_ok": false,
+   "plain": {
+    "seconds": 13.98667795433199,
+    "chip_s": 12.880683074331989,
+    "host_s": 0.98304
+   },
+   "refuse": null,
+   "split": {
+    "seconds": 16.179188897166,
+    "chip_s": 15.073194017166001,
+    "host_s": 0.98304
+   },
+   "split_ce_low_ns": 6360,
+   "nopf": {
+    "seconds": 14.017653747044518,
+    "chip_s": 12.911658867044517,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 2,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 10,
+   "ce_low_ns": 1590,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 5.193428184615383,
+    "chip_s": 4.092905944615384,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 5.219488777327942,
+    "chip_s": 4.118966537327942,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 2,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 10,
+   "ce_low_ns": 3180,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 8.823328,
+    "chip_s": 7.72268032,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 8.870687792712564,
+    "chip_s": 7.7700401127125645,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 2,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 10,
+   "ce_low_ns": 6360,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 16.087865550769234,
+    "chip_s": 14.982229070769234,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 16.177823743481774,
+    "chip_s": 15.072187263481775,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 3,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 15,
+   "ce_low_ns": 1988,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 4.390876268825912,
+    "chip_s": 3.2903540288259125,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 4.418575261538462,
+    "chip_s": 3.318053021538462,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 3,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 15,
+   "ce_low_ns": 3975,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 7.403918484210527,
+    "chip_s": 6.303270804210527,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 7.454555076923069,
+    "chip_s": 6.353907396923069,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 3,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 15,
+   "ce_low_ns": 7950,
+   "tcem_ok": false,
+   "plain": {
+    "seconds": 13.434740834979744,
+    "chip_s": 12.329104354979744,
+    "host_s": 0.98304
+   },
+   "refuse": null,
+   "split": {
+    "seconds": 16.311491770040476,
+    "chip_s": 15.205855290040477,
+    "host_s": 0.98304
+   },
+   "split_ce_low_ns": 6360,
+   "nopf": {
+    "seconds": 13.531252627692309,
+    "chip_s": 12.425616147692308,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 4,
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "burst_bytes": 20,
+   "ce_low_ns": 2385,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 3.9669642312550586,
+    "chip_s": 2.8664419912550585,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 3.9782792239676117,
+    "chip_s": 2.8777569839676116,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 4,
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "burst_bytes": 20,
+   "ce_low_ns": 4770,
+   "tcem_ok": true,
+   "plain": {
+    "seconds": 6.654179098947365,
+    "chip_s": 5.553531418947365,
+    "host_s": 0.98304
+   },
+   "nopf": {
+    "seconds": 6.672047691659926,
+    "chip_s": 5.571400011659926,
+    "host_s": 0.98304
+   }
+  },
+  {
+   "flash": "EBh",
+   "m": 4,
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "burst_bytes": 20,
+   "ce_low_ns": 9540,
+   "tcem_ok": false,
+   "plain": {
+    "seconds": 12.033346754331996,
+    "chip_s": 10.927710274331996,
+    "host_s": 0.98304
+   },
+   "refuse": null,
+   "split": {
+    "seconds": 14.225857697165994,
+    "chip_s": 13.120221217165994,
+    "host_s": 0.98304
+   },
+   "split_ce_low_ns": 6360,
+   "nopf": {
+    "seconds": 12.064322547044526,
+    "chip_s": 10.958686067044525,
+    "host_s": 0.98304
+   }
+  }
+ ]
+}

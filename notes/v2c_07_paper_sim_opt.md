@@ -481,3 +481,100 @@ one sign bit not inverted): all caught, control survived (`runs/O4_mutants_csa.l
 - DSE: `paper/data/dse.csv` (v1, A, B main/lrc2/final, C, O4 hardened; O2/O3/m/R modelled).
 - Branches pushed: docs/refresh, paper/sim, opt/csa-hafa. Nothing on main, no tags.
 - Next without the owner: O6 (CTS skew trial on C, one setting per run), Phase 4 references/related work.
+
+## Owner's decisions, 8 Dec (second round) — and work since
+
+Owner: O2 GO on top of O4 (`opt/flash-ebh`, 6Bh stays the reset default, EBh by an FCFG bit, mode bits
+always Fxh and asserted, check the -DTR datasheet, IO1–IO3 turnaround timing, bus-contention check, full
+C standard). O5 GO only after O2 is signed off (`opt/m4` on O4+O2), with the /8 tCEM constraint (≤ 14 B per
+burst at /8: refuse or split, model both); stop and report above ~78 % util or on slew violations.
+Corrections: skew from metrics.json, chip-vs-contract integer agreement, energy labels + compute-window
+power, reproduce the parallel crash (serial runs until explained), new small item `opt/no-overfetch`.
+Freeze 20 Dec, draft 27 Dec; if O5 is not signed off by 18 Dec, report it as explored.
+
+### Datasheet: which one applies to W25Q128JVSIM [VERIFIED]
+
+- Downloaded **W25Q128JV-DTR Revision C** from winbond.com
+  (`resource-files/w25q128jv_dtr revc 03272018 plus.pdf`, 2,440,803 B, 101 pages, sha256 8074d84a…;
+  cover says "March 02, 2018", page footers and revision history say 03/27/2018). Saved in
+  `../datasheets/dtr_revc/` with a text extraction.
+- **It applies to our part.** Its §11.1 valid-part table lists W25Q128JVSIM (SOIC-8 208-mil, top marking
+  25Q128JVSM). Rev F (non-DTR) lists W25Q128JVSIM too, but its -IM table carries note 2: "For DTR, QPI
+  supporting, please refer to W25Q128JV DTR datasheet". The "M" suffix = QE programmable (factory QE = 0);
+  "Q" parts (QE fixed 1) are the Rev F parts. So the SIM's full command set is the DTR datasheet's.
+- **It does describe a continuous-read mode** (Rev F did not): §8.2.13 (EBh, p.46), also BBh/BDh/EDh:
+  M5–4 = 10b makes the next EBh skip the instruction byte; any other M5–4 returns to normal; "It is
+  recommended to input FFh on IO0 for the next instruction (8 clocks), to ensure M4 = 1". **Consequence**:
+  the chip must never send M5–4 = 10b — O2 sends M7–0 = FFh on every EBh and the bus model asserts M7–4 = Fh
+  (owner's rule). A host or programmer that leaves the flash in continuous-read mode would break 6Bh as much
+  as EBh (the first 8 clocks would be taken as address): the board script must not use M5–4 = 10b, or must
+  send FFh / power-cycle first [host-side note; not new with O2].
+- EBh clock count is the same as Rev F: Table 2 (§8.1.3) "Number of Clock (1-4-4) 8 2 2 2 2 2 2": 8
+  instruction + 6 address + 2 mode + 4 dummy = **20 SCK** to the first data.
+- Turnaround: §8.2.13 "the IO pins should be high-impedance prior to the falling edge of the first data out
+  clock". AC table §9.6 (same values as Rev F): tDVCH ≥ 1 ns, tCHDX ≥ 2 ns, tCLQV ≤ 6 ns, tCLQX ≥ 1.5 ns,
+  tSHQZ ≤ 7 ns, tSHSL1 ≥ 10 ns; note 6 "4-bytes address alignment for QPI/Quad Read" (now explicit).
+- §8.2.15: Set Burst with Wrap (77h) applies to EBh; W4 = 1 (no wrap) after power-on or reset. The chip
+  never sends 77h; a host that sets wrap would break EBh reads (host-side note).
+
+**O2 turnaround design [CALCULATED + simulated]**: the chip drives IO1–IO3 (registered enable) only for the
+6 address + 2 mode clocks and drops all four enables at the SCK fall that ends the last mode clock; the
+flash may drive from the fall of the 4th dummy clock, so the gap is 4 SCK periods = 160 / 320 / 640 ns at
+/2 / /4 / /8 (bus model measured exactly these). Data set-up/hold at the flash: the chip changes IO on SCK
+falls, the flash samples on rises: half an SCK period (≥ 20 ns at /2) vs tDVCH 1 ns, tCHDX 2 ns.
+
+### Parallel-load crash: reproduced and explained
+
+The 8 Dec 04:15 failure was `FST Error: tb.v:19: Unable to open tb.fst for output.` → vvp ends at 0 ns →
+all 10 tests SimFailure. Not a test result. Cause: Icarus vvp's FST writer creates scratch files in
+%TEMP%; many vvp starting at once in a shared %TEMP% collide. `tools/repro_fst_tmp.sh` (24 simultaneous
+vvp in fresh dirs): shared TEMP **53 / 1,440 failed**, private TEMP **0 / 1,200** (three batches).
+Fix (e435468): `regress.py` gives every job its own TMP/TEMP and flags any "FST Error" in the summary.
+Failure mode is always "all tests of the job fail at 0 ns", never a wrong pass. Rule kept anyway: numbers
+reported in the paper (runtimes especially) come from serial runs (`--jobs 1`).
+
+### Corrections done
+
+- **Skew** (owner): `dse.csv` column is now `skew_setup_worst_ns` = max over the 9 STA corners of
+  `clock__skew__worst_setup__corner:*`, with the corner (max_ss in all 7 hardened rows). The unsuffixed
+  `clock__skew__worst_setup` key is the **minimum** over corners (= min_ff: C 0.368, O4 0.314 ns), not the
+  worst, so it is not used. Values: C 0.572 ns, O4 0.432 ns (unchanged). The 0.426 ns "latency spread"
+  (v2c_06 §2, report_clock_latency 1.715 − 1.289 ns) is not used in the paper unless defined.
+- **Energy** (owner): run 47982537276 (paper/sim 66242f6; same signoff-c netlist and window as 47942179088:
+  row groups 1–2 of q_proj at /4, 4,096 MACs, 1.0278 ms). `tools/power/vcd_saif.py` splits the VCD into
+  ARUN-busy time (x_state ≠ 0; 821.16 µs, 2 windows unit / 104 SDF windows = x_state transition glitches,
+  same total within 2 ns) and the rest (host polls + readout, 206.64 µs), written as SAIF; check: all.saif
+  reproduces read_vcd exactly (2.211 / 2.234 mW). SDF nom_tt GL, tt corner:
+  | window | power | energy per MAC |
+  |---|---|---|
+  | whole row groups (ARUN + host readout) | 2.234 mW | **559.6 pJ "per MAC including bus wait"** |
+  | ARUN windows only (compute windows; the array still waits for the bus inside them) | 2.252 mW | **451.5 pJ** |
+  | outside ARUN | 2.161 mW | – |
+  ss: 1.821 mW / 365.0 pJ (ARUN); ff: 2.590 mW / 519.3 pJ. Clock tree + flip-flop internal power are 96 %
+  of the ARUN-window power (no clock gating); combinational 94 µW.
+
+### O2 implementation (opt/flash-ebh, 7590321 RTL + 10fe28e flow trigger; worktree ../wt-ebh)
+
+RTL: `qspi_fetch` `quad_addr` input (latched per command), 4-bit IO bus, registered IO1–3 enable, EBh =
+instruction 8 + quad address 6 + mode FFh 2 + 4 dummy; top: `f_ebh` = FCFG bit 4 (reset 0, FSTAT readback),
+IO1–3 enables ORed into the pad mux. Local Yosys: qspi_fetch 3,253 → 3,630 µm², flat total +0.95 %.
+Testbench: PmodBus rewritten per phase (6Bh / EBh), asserts M7–4 = Fh, 4-byte-aligned quad reads, all four
+IOs driven in the quad address/mode clocks, IOs high-Z at every data-launching fall, and a contention rule on
+every uio_out and uio_oe change (chip vs flash from the launching fall to tSHQZ after /CS high, chip vs RAM A).
+New: test_c_ebh_matvec_all_dividers, test_c_ebh_resume_switch_and_reset; test_trilm `TRILM_EBH=1`;
+8 O2 mutants (31–38); A's mutant 3 pattern updated.
+RTL (regress, parallel, private TEMP): test 14/14, test_c 12/12, test_float, test_reset, test_devkit 3/3,
+test_devkit_c pass. TriLM q_proj full matrix EBh /2: 512 exact, 10,340 clk/group vs C 12,619 (−18 %),
+flash SCK 1,812 vs 2,852 per group, mode bytes {FF}, turnaround 160 ns.
+
+### O5 and no-overfetch models (`tools/o5_model.py` → `paper/data/o5_model.json`) [CALCULATED / ESTIMATE]
+
+/CE low at /8 from the measured anchor (10 B = 6,360 ns, +320 ns per byte): 15 B ≈ 7.95 µs (40 ns under
+tCEM: too tight, v2c_02's 14-B rule kept), 20 B ≈ 9.5 µs. Seconds per token, EBh:
+| m | /2 | /4 | /8 plain | /8 split (bursts ≤ 10 B in one visit) | /8 refuse |
+|---|---|---|---|---|---|
+| 2 | 5.19 | 8.82 | 16.09 | – | – |
+| 4 | 3.97 | 6.65 | illegal | 14.23 | ARUN refused (DIV) |
+A third form of "split": at /8 run visits of 2 chunks (m_eff = 2) = C's sequencing, 16.09 s, almost no logic.
+no-overfetch: +0.3 to +0.7 % per token (the next group's first chunk is fetched on the critical path instead
+of during the host's readout).
