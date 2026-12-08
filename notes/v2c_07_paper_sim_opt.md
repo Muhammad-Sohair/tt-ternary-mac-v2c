@@ -593,3 +593,29 @@ Result (`paper/data/wholemodel.json`):
 So the 93.5 % comes from the contract's int8 per-token activation quantisation (round-half-even, clamp ±127),
 not from the chip: the chip reproduces the contract's integers exactly, and with shift 0 and no saturation
 the readout adds nothing. matvec_c (the chip's bit-exact golden model) re-checked on 24 sampled calls.
+
+### O2 progress (cont.) and Phase 4 groundwork, 8 Dec ~09:45
+
+- O2 hardened: CI run 47983872481 (opt/flash-ebh 10fe28e): gds, gl_test, precheck, docs, test all success.
+  util 75.11 % (O4 74.51 %), stdcell 54,504.8 µm², setup WS +6.039 ns (max_ss), hold WS +0.098 ns
+  (nom_ff), skew 0.465 ns (max_ss), slew/cap/fanout 0, Magic DRC 0, route DRC 0, LVS 0, antenna 0.
+  **Reproducible**: re-run attempt 2 of the same run: netlist md5 cc86b7c0… identical; GDS identical with
+  the 86 timestamp fields zeroed (9,611,806 B, md5 4f4a477f…; raw files differ only there).
+- O2 on its own netlist (tools/verify_variant.sh, EXTRA_TRILM="ebh:TRILM_EBH=1"): X scan clean (no X in 16
+  cycles after reset); test_c 12/12 at unit GL and SDF max_ss/min_ff/nom_tt (EBh tests included: the
+  contention and turnaround checks hold with real delays); test_float all; TriLM 8 groups exact at GL and
+  SDF max_ss/min_ff with 6Bh (21,735 clk/group: cycle-identical to C) and with EBh (19,456 clk/group at /4,
+  turnaround 319.5 ns at SDF max_ss). Pending at this point: test.py unit GL + SDF ×3, mutation.
+- O2 model check: the throughput model fitted on 6Bh runs predicts the EBh RTL busy clocks within 0.71 %.
+- no-overfetch (opt/no-overfetch 5b7255a + trigger commit, CI 47986148636 running): RTL suites pass;
+  TriLM without the terminator: highest flash byte read = matrix end; ARUN busy +60 clk per group at /2
+  EBh (8,740 -> 8,800, +0.7 %), end-to-end identical (1,898,583 clk) with the testbench host's ASTAT polling.
+- Phase 4: paper/draft worktree ../wt-paper: IEEEtran skeleton, Makefile (make check runs anon, overlap,
+  page count), refs.bib with 29 verified entries (arXiv API, Crossref, project pages, datasheets, GitHub
+  API), PDF metadata blank (no date/time zone, no TeX banner, no trailer ID), block-diagram draft.
+  **Risk found**: the repo is public, so pushing paper prose to paper/draft would put the text on GitHub
+  before submission (CrossCheck match; double-blind leak via the owner's account). Only the skeleton and
+  refs were pushed; prose stays local until the owner decides.
+- Host-side note for the devkit (from the DTR datasheet + TinyQV's docs, which leave the flash in
+  continuous-read mode at start): before the first flash command, clock 8 SCK with IO0 high (/CS low)
+  to force M4 = 1, or power-cycle the Pmod; otherwise 6Bh/EBh/03h would be taken as address bits.
