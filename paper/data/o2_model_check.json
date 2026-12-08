@@ -1,0 +1,37 @@
+{
+ "model": "throughput_fit.json (6Bh runs only), h_flash=20 for EBh",
+ "rows": [
+  {
+   "file": "rtl_trilm_c_div2__trilm_result_c_div2_ebh.json",
+   "div": 0,
+   "chunks": 103,
+   "measured": 8740.0,
+   "predicted": 8678.0,
+   "err_pct": -0.709
+  },
+  {
+   "file": "rtl_trilm_c_div4__trilm_result_c_div4_ebh.json",
+   "div": 1,
+   "chunks": 103,
+   "measured": 16449.0,
+   "predicted": 16402.0,
+   "err_pct": -0.286
+  },
+  {
+   "file": "rtl_trilm_c_div8__trilm_result_c_div8_ebh.json",
+   "div": 2,
+   "chunks": 103,
+   "measured": 32021.0,
+   "predicted": 31850.0,
+   "err_pct": -0.534
+  },
+  {
+   "file": "rtl_trilm_c_down__trilm_result_c_div4_down_ebh.json",
+   "div": 1,
+   "chunks": 256,
+   "measured": 40924.0,
+   "predicted": 40924.0,
+   "err_pct": 0.0
+  }
+ ]
+}
