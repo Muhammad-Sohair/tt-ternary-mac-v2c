@@ -1,0 +1,167 @@
+{
+ "model": "SpectraSuite/TriLM_99M_Unpacked",
+ "revision": "61cd2c766000fc544595d6570ad1990017d0cb43",
+ "prompts": 20,
+ "new_tokens": 16,
+ "positions": 340,
+ "top1_agree": 318,
+ "top1_rate": 0.9352941176470588,
+ "top5_overlap": 0.9464705882352942,
+ "logit_cos_min": 0.9844802783158352,
+ "logit_cos_mean": 0.9986667101936207,
+ "shifts_nonzero": {},
+ "max_abs_acc": 25046,
+ "max_abs_acc_tensor": "model.layers.8.mlp.down_proj",
+ "matvec_c_pairs_checked": 24,
+ "matvec_c_tensors": [
+  "model.layers.2.self_attn.o_proj",
+  "model.layers.10.self_attn.v_proj",
+  "model.layers.15.self_attn.o_proj",
+  "model.layers.14.mlp.gate_proj",
+  "model.layers.13.mlp.down_proj",
+  "model.layers.1.self_attn.k_proj",
+  "model.layers.4.mlp.gate_proj",
+  "model.layers.2.self_attn.k_proj"
+ ],
+ "chip_vs_float": {
+  "top1_agree": 318,
+  "positions": 340,
+  "top1_rate": 0.9352941176470588
+ },
+ "contract_vs_float": {
+  "top1_agree": 318,
+  "positions": 340,
+  "top1_rate": 0.9352941176470588,
+  "top5_overlap": 0.9464705882352942,
+  "logit_cos_min": 0.9844802783158352
+ },
+ "chip_vs_contract": {
+  "top1_agree": 340,
+  "positions": 340,
+  "top1_rate": 1.0,
+  "top5_overlap": 1.0,
+  "logit_cos_min": 0.999999999999976,
+  "logit_max_abs_diff": 0.0
+ },
+ "integer_compare": {
+  "calls": 2240,
+  "elements": 37928960,
+  "out_mismatch": 0,
+  "acc_mismatch": 0,
+  "saturated_out": 0,
+  "acc24_saturated": 0,
+  "y_max_abs_diff": 6.057188147678971e-05
+ },
+ "shifts_all_zero": true,
+ "contract_ref": {
+  "path": "zedboard-llm/scripts/trilm_reference.py (hw_matmul)",
+  "sha256": "3bfbc590b406e16a56f6b4cae24cd8a836a7cdf521197a79a1aec449fd67dad0"
+ },
+ "per_prompt": [
+  {
+   "prompt": "The capital of France is Paris, and the capital of Germany is",
+   "positions": 17,
+   "top1_agree": 16
+  },
+  {
+   "prompt": "Water boils at a temperature of",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "The first person to walk on the moon was",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "In mathematics, a prime number is",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "The largest ocean on Earth is the",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "A transistor is a semiconductor device that",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "The quick brown fox jumps over the",
+   "positions": 17,
+   "top1_agree": 16
+  },
+  {
+   "prompt": "Photosynthesis is the process by which plants",
+   "positions": 17,
+   "top1_agree": 16
+  },
+  {
+   "prompt": "The year after 1999 was",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "To make a cup of tea, first",
+   "positions": 17,
+   "top1_agree": 16
+  },
+  {
+   "prompt": "The heart pumps blood through the",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "An electric current is measured in",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "The Great Wall of China was built to",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "In the morning, the sun rises in the",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "A computer program is a set of",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "The chemical symbol for gold is",
+   "positions": 17,
+   "top1_agree": 16
+  },
+  {
+   "prompt": "Music is often described as",
+   "positions": 17,
+   "top1_agree": 14
+  },
+  {
+   "prompt": "The train left the station at",
+   "positions": 17,
+   "top1_agree": 17
+  },
+  {
+   "prompt": "Most birds are able to",
+   "positions": 17,
+   "top1_agree": 15
+  },
+  {
+   "prompt": "The theory of relativity was developed by",
+   "positions": 17,
+   "top1_agree": 15
+  }
+ ],
+ "versions": {
+  "torch": "2.15.0+cpu",
+  "numpy": "2.4.6"
+ },
+ "note": "y_max_abs_diff compares the chip path's float64 dequantisation with the contract's float32 output (float32 rounding only); after the cast to float32 both models produce bit-identical logits (chip_vs_contract.logit_max_abs_diff = 0). With every shift 0 and no saturated output, the only difference between the contract path and the float model is the int8 per-token activation quantisation."
+}

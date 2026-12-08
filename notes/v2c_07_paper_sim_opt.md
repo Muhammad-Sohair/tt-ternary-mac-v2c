@@ -578,3 +578,18 @@ tCEM: too tight, v2c_02's 14-B rule kept), 20 B ≈ 9.5 µs. Seconds per token, 
 A third form of "split": at /8 run visits of 2 chunks (m_eff = 2) = C's sequencing, 16.09 s, almost no logic.
 no-overfetch: +0.3 to +0.7 % per token (the next group's first chunk is fetched on the critical path instead
 of during the host's readout).
+
+### Whole-model correction: chip integer path vs the contract's integer reference [VERIFIED]
+
+`tools/trilm_wholemodel.py` (321a6ce) now runs three models teacher-forced on the float model's greedy
+continuation (20 prompts × 16 new tokens = 340 positions): float, **chip** (vectorised chip datapath: 24-bit
+saturating accumulation per 5-column chunk in stream order, READ_ACC = sat16(acc >>> shift)), and
+**contract** (zedboard-llm `scripts/trilm_reference.py` `hw_matmul`, imported unchanged, sha256 3bfbc590…).
+Result (`paper/data/wholemodel.json`):
+- integer outputs, every ternary linear call: 2,240 calls, 37,928,960 READ_ACC values, **0 mismatches**
+  (accumulators too); 0 saturated outputs; 0 accumulator saturations; every shift 0.
+- **chip vs contract: top-1 340 / 340 (100 %)**, top-5 100 %, logits bit-identical (max |Δ| = 0).
+- chip vs float and contract vs float: **318 / 340 (93.5 %)** each.
+So the 93.5 % comes from the contract's int8 per-token activation quantisation (round-half-even, clamp ±127),
+not from the chip: the chip reproduces the contract's integers exactly, and with shift 0 and no saturation
+the readout adds nothing. matvec_c (the chip's bit-exact golden model) re-checked on 24 sampled calls.
