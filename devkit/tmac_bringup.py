@@ -280,12 +280,28 @@ def flash_board(tt):
     tt.uio_in.value = FL_IDLE                    # MicroPython keeps the value for when the pins turn output
     tt.uio_oe_pico.value = FL_DRIVE
     tt.uio_in.value = FL_IDLE
+    fl_mode_reset(tt)
 
 
 def flash_chip(tt, hz=PROJECT_HZ):
     """Release the Pmod and select TMAC2 again (reset; FCFG back to 0x05)."""
     tt.uio_oe_pico.value = 0
     setup(tt, hz)
+
+
+def fl_mode_reset(tt):
+    """Before the first flash command: one /CS-low frame of 8 SCK with IO0 high (IO2, IO3 idle high).
+    W25Q128JV-DTR datasheet Rev C sec. 8.2.13 (Fast Read Quad I/O, p. 46): a flash left in its continuous-
+    read mode (mode bits M5-4 = 10b, as some programs set for execute-in-place) takes the next clocks as
+    address bits; "it is recommended to input FFh on IO0 for the next instruction (8 clocks), to ensure
+    M4 = 1 and return the device to normal operation". In normal SPI mode FFh is not an instruction and is
+    ignored; in QPI mode it is Exit QPI (sec. 8.2.39). The chip itself never sets M5-4 = 10b."""
+    tt.uio_in[FL_CS] = 0
+    tt.uio_in[FL_IO0] = 1
+    for _ in range(8):
+        tt.uio_in[FL_SCK] = 1
+        tt.uio_in[FL_SCK] = 0
+    tt.uio_in[FL_CS] = 1
 
 
 def fl_xfer(tt, tx, nread=0):

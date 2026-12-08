@@ -57,6 +57,7 @@ class W25Q:
         self.errors, self.log = [], []
         self.wel, self.busy = False, 0
         self.cs, self.sck, self.do = 1, 0, 1
+        self.mode_resets = 0
 
     def pins(self, cs, sck, io0):
         if cs != self.cs:
@@ -116,6 +117,8 @@ class W25Q:
             return
         cmd, args = self.rx[0], self.rx[1:]
         self.log.append(cmd)
+        if cmd == 0xFF and not args:                  # mode reset (DTR Rev C sec. 8.2.13): ignored in SPI mode
+            self.mode_resets += 1
         if cmd == 0x06:
             self.wel = True
         elif cmd in (0x20, 0x02, 0x31):
@@ -344,6 +347,7 @@ async def test_devkit_flash_stages(dut):
     for k in ("F1", "F2", "F3", "F5"):
         assert out[k], f"{k} failed: {out}"
     assert w25q.qe and 0x31 in w25q.log, "QE was not set through WRITE STATUS REGISTER-2"
+    assert w25q.log[0] == 0xFF and w25q.mode_resets >= 1, f"no flash mode reset first: {w25q.log[:3]}"
     assert not w25q.errors, w25q.errors[:5]
     assert not tt.errors, tt.errors[:5]
     assert not flash.errors, flash.errors[:5]

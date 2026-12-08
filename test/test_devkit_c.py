@@ -44,6 +44,7 @@ async def test_devkit_ram_stages(dut):
     dut._log.info(f"R stages: {out}")
     assert out == {"R1": True, "R2": True, "R3": True}, out
     assert bus.ram.log[:2] == [0x66, 0x99], bus.ram.log[:4]
+    assert w25q.log[0] == 0xFF and w25q.mode_resets >= 1, f"no flash mode reset first: {w25q.log[:3]}"
     assert not w25q.errors, w25q.errors[:5]
     assert not tt.errors, tt.errors[:5]
     bus.check("devkit R stages")
