@@ -14,10 +14,16 @@ setup, sc = worst("timing__setup__ws")
 hold, hc = worst("timing__hold__ws")
 skew, skc = worst("clock__skew__worst_setup", lo=False)
 tt = (w / "56-openroad-stapostpnr/nom_tt_025C_1v80/power.rpt").read_text()
+# utilisation reported by the first global placement (GPL-0019): comparable with runs that never finished
+gpl = None
+for f in sorted(w.glob("*-openroad-globalplacement/*.log")):
+    g = re.findall(r"GPL-0019\]\s+Utilization:\s+([\d.]+)", f.read_text(errors="replace"))
+    if g:
+        gpl = float(g[0])
 p_tt = float(re.search(r"^Total\s+\S+\s+\S+\s+\S+\s+(\S+)", tt, re.M).group(1))
 out = dict(
     die_um2=m["design__die__area"], stdcell_um2=m["design__instance__area__stdcell"],
-    util=m["design__instance__utilization"], setup_ws_ns=setup, setup_corner=sc, hold_ws_ns=hold, hold_corner=hc,
+    util=m["design__instance__utilization"], gpl_util_pct=gpl, setup_ws_ns=setup, setup_corner=sc, hold_ws_ns=hold, hold_corner=hc,
     # Clock skew (setup) = the maximum over the STA corners of clock__skew__worst_setup__corner:*.
     # The unsuffixed clock__skew__worst_setup in metrics.json is the MINIMUM over corners (it equals the
     # min_ff value in every run checked, 8 Dec), so it is not used.

@@ -38,10 +38,11 @@ MODELLED = [  # label in throughput_model.json, R, m, reopen, header
     ("R=8 (3x2), m=2", 8, 2, 40, 20),
     ("R=8, m=4, O2", 8, 4, 20, 20),
 ]
-COLS = ["variant", "repo", "branch", "commit", "ci_run", "tiles", "die_um2", "stdcell_um2", "util",
+COLS = ["variant", "repo", "branch", "commit", "ci_run", "tiles", "die_um2", "stdcell_um2", "util", "gpl_util_pct",
         "setup_ws_ns", "setup_corner", "hold_ws_ns", "hold_corner", "skew_setup_worst_ns", "skew_setup_worst_corner",
         "slew_vio", "cap_vio", "fanout_vio", "drc_magic", "drc_route", "lvs", "antenna_nets",
         "power_vectorless_nom_tt_mW", "power_vectorless_flow_max_mW", "power_vcd_tt_mW", "power_vcd_source",
+        "power_arun_tt_mW", "pj_per_mac_incl_bus_wait", "pj_per_mac_arun_windows",
         "R", "m", "flash_reopen_sck", "ram_header_sck",
         "s_per_token_sck25MHz", "s_per_token_sck12_5MHz", "chip_s_25", "host_s_25", "status"]
 
@@ -58,6 +59,11 @@ def main():
     ap.add_argument("--art", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--power", required=True)
+    ap.add_argument("--power-for", action="append", default=[],
+                    help="variant=power_ci_dir:run_id (activity-based power of that variant's own netlist)")
+    ap.add_argument("--partial", action="append", default=[],
+                    help="a hardening run that left no artifacts: variant=repo:branch:commit:run:R:m:reopen:hdr:"
+                         "gpl_util_pct:status:model label (values read from its CI job log)")
     ap.add_argument("--extra", action="append", default=[],
                     help="variant=artifact_dir:repo:branch:commit:run:R:m:reopen:hdr:status (hardened later)")
     a = ap.parse_args()
@@ -84,7 +90,16 @@ def main():
                    flash_reopen_sck=ro, ram_header_sck=hd, status=st, **{k: met[k] for k in met if k in COLS})
         row["power_vectorless_nom_tt_mW"] = round(met["power_vectorless_nom_tt_W"] * 1e3, 3)
         row["power_vectorless_flow_max_mW"] = round(met["power_vectorless_flow_max_W"] * 1e3, 3)
-        if v.startswith("C (") and pw:
+        pf = dict(e.split("=", 1) for e in a.power_for)
+        if v in pf:
+            pdir, prun = pf[v].rsplit(":", 1)
+            sm = json.loads((Path(pdir) / "power-sdf" / "power_summary.json").read_text())["corners"]["tt"]
+            row["power_vcd_tt_mW"] = round(sm["vcd"]["total_W"] * 1e3, 3)
+            row["power_arun_tt_mW"] = round(sm["saif_busy"]["total_W"] * 1e3, 3)
+            row["pj_per_mac_incl_bus_wait"] = round(sm["vcd"]["energy_per_mac_incl_bus_wait_J"] * 1e12, 1)
+            row["pj_per_mac_arun_windows"] = round(sm["saif_busy"]["energy_per_mac_arun_windows_J"] * 1e12, 1)
+            row["power_vcd_source"] = f"OpenSTA, VCD/SAIF of its own SDF nom_tt GL TriLM run (CI {prun})"
+        elif v.startswith("C (") and pw:
             row["power_vcd_tt_mW"] = round(pw.get("sdf", pw.get("unit")) * 1e3, 3)
             row["power_vcd_source"] = "OpenSTA, VCD of SDF nom_tt GL TriLM run (CI 47942179088)"
         if lab and lab in model:
@@ -95,6 +110,15 @@ def main():
             else:
                 row.update(s_per_token_sck25MHz=r25["seconds"], s_per_token_sck12_5MHz=r12["seconds"],
                            chip_s_25=r25["chip_s"], host_s_25=r25["host_s"])
+        rows.append(row)
+    for e in a.partial:
+        name, rest = e.split("=", 1)
+        repo, br, com, run, R, m, ro, hd, gpl, st, lab = rest.split(":")
+        row = dict(variant=name, repo=repo, branch=br, commit=com, ci_run=run, tiles="2x2", R=int(R), m=int(m),
+                   flash_reopen_sck=int(ro), ram_header_sck=int(hd), gpl_util_pct=float(gpl), status=st)
+        if lab in model:
+            row.update(s_per_token_sck25MHz=model[lab][0]["seconds"], s_per_token_sck12_5MHz=model[lab][1]["seconds"],
+                       chip_s_25=model[lab][0]["chip_s"], host_s_25=model[lab][0]["host_s"])
         rows.append(row)
     for lab, R, m, ro, hd in MODELLED:
         r25, r12 = model[lab][0], model[lab][1]

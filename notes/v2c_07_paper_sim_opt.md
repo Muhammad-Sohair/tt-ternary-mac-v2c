@@ -764,3 +764,30 @@ draft numbers from O4+O2; run the checks; report the page count.
   **O2's and O4's SDF suites are being rerun with full annotation** (runs/O2_sdf2*, runs/O4_sdf2*); until
   they pass, O2's and O4's "signed off" stands on everything except the SDF-simulation item.
   The power run for O4+O2 was re-dispatched with the fix (48004668229).
+
+### SDF reruns with full annotation (8 Dec evening): O2 and O4 SDF items now met
+
+`tools/sdf_flat_names.py` applied by `regress.py` (144 cells renamed; 0 SDF errors, 0 SDF warnings in every
+job). O4+O2 (rev 10fe28e, own netlist/SDF): test.py 14/14, test_c 12/12, test_float 1/1 at max_ss, min_ff,
+nom_tt; TriLM 8 groups exact at max_ss/min_ff with 6Bh and with EBh (runs/O2_sdf2*). O4 (rev ebe86e9):
+test.py 14/14, test_c 10/10, test_float at all three; TriLM 8 groups exact at max_ss/min_ff (runs/O4_sdf2*).
+`paper/data/o2_verification_table.md` regenerated (old SDF rows replaced). **O4 and O4+O2 meet the C
+standard in full again.**
+
+### O4+O2 power on its own netlist (CI 48004668229: run 47983872481's netlist/SDF/SPEF, src/test 10fe28e, EBh)
+
+Window: q_proj row groups 1–2 at /4 with EBh, 4,096 MACs, 936.64 µs; ARUN busy 657.96 µs. SDF nom_tt GL,
+tt corner: whole window **2.20 mW, 503.1 pJ per MAC including bus wait**; ARUN windows **2.230 mW,
+358.3 pJ per MAC**; outside ARUN 2.120 mW. ss: 1.77 / 1.801 mW (404.7 / 289.3 pJ); ff: 2.53 / 2.565 mW
+(578.5 / 412.0 pJ). Clock 44.5 % + sequential 50.7 % = **95.2 %** of the ARUN-window power; combinational
+4.8 %. Unit-delay mode: 2.17 mW whole, 2.196 mW ARUN. The SDF-mode VCD annotates 680 fewer pins than the
+unit-delay one (the renamed FA/HA instances do not match the STA netlist's escaped names; OpenSTA
+propagates their activity); both modes agree within 1.5 %. dse.csv: power columns for C (47982537276) and
+O4+O2 (48004668229).
+
+### m = 4 data point (CI 47993278001, opt/m4 02582e7): flow did not finish
+
+Global placement utilisation 84.59 % (GPL-0019; same step: O2 75.90 %, m = 3 81.69 %, C 80.46 %);
+detailed routing started at 4,694 violations, flattened at 226–234 from iteration ~31 on, and GitHub's 6 h
+job limit cancelled it in iteration 59 (no artifacts). Log: runs/m4_gds_job.log. dse.csv row (explored,
+`--partial`), new column gpl_util_pct for every hardened row.
