@@ -822,3 +822,9 @@ runs/O4_sdf2_trilm** (0 errors, 0 warnings), **runs/o2_sdfclk_*** (clock inserti
 **48004668229**. C's SDF results are not affected (C has no escaped cell names; 0 warnings).
 Private paper repo created and pushed (owner's permission, 8 Dec): Muhammad-Sohair/isiea27-paper,
 `gh repo view` visibility PRIVATE, main = ba5d486.
+
+### Paper, 8 Dec late
+
+Verification table added and the FPGA reference filled in; overlap and anonymity checks pass; 5 pages. Details
+(including what the overlap check compared against) are in the private paper repo, NOTES.md, and stay out of
+this public branch.
