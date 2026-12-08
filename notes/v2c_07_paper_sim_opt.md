@@ -650,3 +650,42 @@ within 0.71 %. DSE row added (`tools/dse/rebuild.sh`; no-overfetch row added as 
 column uses the O2 model, the extra ARUN busy (+0.7 % at /2) is not included).
 Docs-only commit after the signed-off one: a4f3c3b (FSTAT config byte shows the EBh bit).
 **O5 may start now (owner: only after O2 is signed off), on opt/m4 built on O4+O2.**
+
+## O5 (owner GO after O2 sign-off): bigger m on O4+O2, 8 Dec from ~10:15
+
+### /8 and tCEM: refuse or split — decision: split, in the form "visits of 2 chunks at /8"
+
+Modelled (paper/data/o5_model.json, EBh): m = 4 at /8 plain = illegal (20 B, /CE ~9.5 µs > tCEM).
+- refuse: ARUN at /8 sets ASTAT DIV when m > 2. Logic: one more term in x_div_bad. /8 then cannot run ARUN.
+- split inside a visit (one flash re-open, two RAM bursts of <= 10 B): 14.23 s/token at /8 (m = 4), but a
+  second RAM command per visit and more sequencer states, for the slowest fall-back clock only.
+- split by visit size (m_eff = 2 at /8: every /8 visit is exactly C's 10-byte visit): 16.09 s/token at /8
+  (C's /8 speed with EBh), logic = one 3-bit mux on the visit size.
+**Chosen: m_eff = 2 at /8.** Same cost as refusing, keeps /8 usable (the fall-back clock if the 12.5 MHz
+sample window fails on silicon) and needs no new burst logic; the 12 % the in-visit split would gain at /8
+does not justify more states in the one place the area budget is tight. Tested by
+test_c_m4_visits_and_div8_split: chunk counts 1–9 and 13 at /2, /4, /8 × 6Bh/EBh, exact results, RAM reads
+= ceil(n / m_eff), **every burst's byte count** (the PSRAM model now logs bytes per read burst), longest
+/CE low per divider; the PSRAM model asserts tCEM on every burst in every run. RED on O2's RTL.
+
+### Implementation (opt/m4 c3a09eb, M = 4; opt/m3 ca3c30f, M = 3)
+
+Visit size x_vis = min(m_eff, chunks left); burst bytes 0–9 into the array exactly as C; bytes 10.. into an
+activation buffer (5·(M−2) bytes, asynchronous reset so the post-reset X scan stays clean), copied into the
+array in X_LOADB (5 clk) after each compute while the flash fetches that chunk's weights; m_ptr += 5·x_vis
+per visit; psram_ctl burst counters widened (parameter NB_W). The array samples W and a into its pipeline
+register at the end of the compute cycle, so the copy can start the next cycle. #19's equivalence proof is
+unchanged (no new state asserts the flash `next` in X_ACQ). Mutants: 6 new O5 + 5 C mutants retargeted.
+RTL test_c 13/13 for both M.
+
+### Area: m = 4 does not fit under the owner's ~78 % [ESTIMATE, local Yosys × the O2/O4 ratio 1.49]
+
+| variant | local Yosys flat | predicted final stdcell | predicted util |
+|---|---|---|---|
+| O2 (hardened) | 36,643 µm² | 54,505 (actual) | 75.1 % (actual) |
+| m = 3 | 39,234 µm² (+2.6k) | ~58.4k | **~77.2 %** |
+| m = 4 | 41,443 µm² (+4.8k) | ~61.7k | **~81.6 %** |
+The buffer is the cost (80 reset flip-flops + write enables + read mux for m = 4). It cannot be avoided:
+within one RAM burst only chunk c can be computed (its weights are the only ones in the array), so chunks
+c+2.. must wait for their weights. Both are hardened as they are (no flow change): m = 3 as the O5
+candidate (CI 47993273237), m = 4 as a DSE data point (CI 47993278001).
