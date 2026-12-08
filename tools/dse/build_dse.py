@@ -71,9 +71,11 @@ def main():
     hardened = list(HARDENED)
     for e in a.extra:
         name, rest = e.split("=", 1)
-        d, repo, br, com, run, R, m, ro, hd, st = rest.split(":")
-        hardened.append((name, d, repo, br, com, run, "2x2", int(R), int(m), int(ro), int(hd),
-                         "C as signed off (6Bh, SPI RAM, m=2, R=4)", st))   # cycle-identical to C (meter)
+        f = rest.split(":")
+        d, repo, br, com, run, R, m, ro, hd, st = f[:10]
+        # optional 11th field: the throughput-model label for this row (default: C's, cycle-identical)
+        lab = f[10] if len(f) > 10 else "C as signed off (6Bh, SPI RAM, m=2, R=4)"
+        hardened.append((name, d, repo, br, com, run, "2x2", int(R), int(m), int(ro), int(hd), lab, st))
     for (v, d, repo, br, com, run, tiles, R, m, ro, hd, lab, st) in hardened:
         met = json.loads(subprocess.run([sys.executable, str(HERE / "flow_metrics.py"),
                                          str(Path(a.art) / d / "GDS_logs/runs/wokwi")],

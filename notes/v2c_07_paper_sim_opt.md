@@ -632,3 +632,21 @@ test_c_no_overfetch fails on the O2 RTL = RED), TriLM full matrices EBh /2, /4, 
 chunk: exact, highest flash byte read = matrix end; cost +60 clk of ARUN busy per row group (/2), none
 end-to-end with the testbench host. For the paper: hosts keep the 4-byte terminator (all-zero chunk)
 after each matrix; that is the cheaper fix.
+
+### O2 (opt/flash-ebh, 10fe28e, CI 47983872481): SIGNED OFF to the C standard, 8 Dec ~10:10
+
+| criterion | result (source) |
+|---|---|
+| bit-exact, every suite, own netlist | RTL / unit GL / SDF max_ss, min_ff, nom_tt: test 14/14, test_c 12/12 (incl. 2 EBh tests), test_float, test_reset, devkit 3/3 + devkit_c (RTL); `paper/data/o2_verification_table.md` |
+| TriLM projection | full matrix RTL EBh /2, /4, /8, A path, down_proj (all exact); 8 groups GL + SDF max_ss/min_ff with 6Bh (21,735 clk/group = C) and EBh (19,456 clk/group at /4) |
+| X scan | clean (`O2_flash-ebh_p2a/gl_test_xscan__xscan_report.json`) |
+| mutation | 39 mutants: control survived, 37 caught (all 8 O2 mutants), #19 survived; v2c_05's equivalence proof still holds (its bound is the longest flash fetch, 49 SCK with 6Bh; EBh's is 29 SCK) |
+| sign-off checks | DRC/LVS/antenna 0; setup +6.039 ns, hold +0.098 ns (worst over 9 corners); slew/cap/fanout 0; precheck success |
+| reproducible | attempt 2: netlist md5 cc86b7c0… identical; GDS identical with 86 timestamps zeroed |
+| A / v1 commands | test.py 14/14 at all levels; with EBh off O2 is cycle-identical to C |
+
+util 75.11 %; modelled 5.19 s/token at SCK 25 MHz with EBh (C 6.17 s), model checked against EBh RTL
+within 0.71 %. DSE row added (`tools/dse/rebuild.sh`; no-overfetch row added as explored; its s/token
+column uses the O2 model, the extra ARUN busy (+0.7 % at /2) is not included).
+Docs-only commit after the signed-off one: a4f3c3b (FSTAT config byte shows the EBh bit).
+**O5 may start now (owner: only after O2 is signed off), on opt/m4 built on O4+O2.**
