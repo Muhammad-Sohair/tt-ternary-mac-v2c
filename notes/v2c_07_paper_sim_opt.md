@@ -809,3 +809,16 @@ job limit cancelled it in iteration 59 (no artifacts). Log: runs/m4_gds_job.log.
   no undefined references or overfull boxes; abstract 200 words.
 - Open: claim 51 (row-group cycles EBh vs 6Bh at /2 from O4+O2's own 6Bh run, running), FPGA title/status,
   the owner's FPGA drafts for the overlap check, the private repo.
+
+### SUPERSEDED: every O4 and O4+O2 SDF result recorded before 8 Dec evening
+
+The SDF delay-annotation fix (`tools/sdf_flat_names.py`, regress.py from c507b4f/3672f43 on) **supersedes
+all earlier O4 and O4+O2 SDF-simulation results** in this file: O4's sign-off batch (runs/O4_csa-hafa_p2a
+sdf_*, runs/O4_csa-hafa_trilm sdf_*) and O2's (runs/O2_flash-ebh_p2a sdf_*, runs/O2_flash-ebh_trilm*
+sdf_*), the first O4+O2 power run's SDF mode (48003938291, cancelled), and the O2 "SDF max_ss 319.5 ns"
+turnaround note above. All of them ran with 144 SDF warnings (the FA/HA cells without SDF delays). Use
+only the corrected runs: **runs/O2_sdf2, runs/O2_sdf2_trilm, runs/O2_sdf2_trilm_ebh, runs/O4_sdf2,
+runs/O4_sdf2_trilm** (0 errors, 0 warnings), **runs/o2_sdfclk_*** (clock insertion), and power run
+**48004668229**. C's SDF results are not affected (C has no escaped cell names; 0 warnings).
+Private paper repo created and pushed (owner's permission, 8 Dec): Muhammad-Sohair/isiea27-paper,
+`gh repo view` visibility PRIVATE, main = ba5d486.
