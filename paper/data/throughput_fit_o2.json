@@ -1,0 +1,86 @@
+{
+ "variant": "O4+O2 (opt/flash-ebh 10fe28e)",
+ "runs": [
+  {
+   "file": "rtl_trilm_c_div2__trilm_result_c_div2_ebh.json",
+   "div": 0,
+   "chunks": 103,
+   "busy": 8740.0
+  },
+  {
+   "file": "rtl_trilm_c_div4__trilm_result_c_div4_ebh.json",
+   "div": 1,
+   "chunks": 103,
+   "busy": 16449.0
+  },
+  {
+   "file": "rtl_trilm_c_div8__trilm_result_c_div8_ebh.json",
+   "div": 2,
+   "chunks": 103,
+   "busy": 32021.0
+  },
+  {
+   "file": "rtl_trilm_c_down__trilm_result_c_div4_down_ebh.json",
+   "div": 1,
+   "chunks": 256,
+   "busy": 40924.0
+  }
+ ],
+ "fit": {
+  "a": -0.9999999999999969,
+  "b": 20.657894736842103,
+  "c": -120.21052631578968
+ },
+ "max_abs_err_pct": 0.2517162471395881,
+ "loo_max_abs_err_pct": 0.8810068649885584,
+ "errors_pct": [
+  -0.2517162471395881,
+  0.20062009848623016,
+  -0.034352456200618345,
+  1.7779194639290944e-14
+ ],
+ "loo_pct": [
+  -0.8810068649885584,
+  0.3120757087563507,
+  -0.48093438680862277,
+  -0.4305731683146992
+ ],
+ "token": {
+  "0": {
+   "fsck_mhz": 25.0,
+   "seconds": 5.2041408,
+   "chip_s": 4.10361856,
+   "host_s": 0.98304,
+   "setup_s": 0.11748224,
+   "matrices": 112,
+   "groups": 20480,
+   "chunks": 2422784,
+   "macs": 48234496,
+   "vectors": 64
+  },
+  "1": {
+   "fsck_mhz": 12.5,
+   "seconds": 8.8528192,
+   "chip_s": 7.75217152,
+   "host_s": 0.98304,
+   "setup_s": 0.11760768,
+   "matrices": 112,
+   "groups": 20480,
+   "chunks": 2422784,
+   "macs": 48234496,
+   "vectors": 64
+  },
+  "2": {
+   "fsck_mhz": 6.25,
+   "seconds": 16.15491392,
+   "chip_s": 15.04927744,
+   "host_s": 0.98304,
+   "setup_s": 0.12259648,
+   "matrices": 112,
+   "groups": 20480,
+   "chunks": 2422784,
+   "macs": 48234496,
+   "vectors": 64
+  }
+ }
+}

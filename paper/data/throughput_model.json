@@ -258,6 +258,33 @@
    "host_s": 0.98304,
    "setup_s": 0.117,
    "f_sck_mhz": 12.5
+  },
+  {
+   "label": "O4+O2 (own RTL fit)",
+   "div": 0,
+   "h_flash": 20,
+   "seconds": 5.2041408,
+   "chip_s": 4.10361856,
+   "host_s": 0.98304,
+   "setup_s": 0.11748224
+  },
+  {
+   "label": "O4+O2 (own RTL fit)",
+   "div": 1,
+   "h_flash": 20,
+   "seconds": 8.8528192,
+   "chip_s": 7.75217152,
+   "host_s": 0.98304,
+   "setup_s": 0.11760768
+  },
+  {
+   "label": "O4+O2 (own RTL fit)",
+   "div": 2,
+   "h_flash": 20,
+   "seconds": 16.15491392,
+   "chip_s": 15.04927744,
+   "host_s": 0.98304,
+   "setup_s": 0.12259648
   }
  ]
 }
