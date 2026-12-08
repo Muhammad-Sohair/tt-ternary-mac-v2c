@@ -689,3 +689,24 @@ The buffer is the cost (80 reset flip-flops + write enables + read mux for m = 4
 within one RAM burst only chunk c can be computed (its weights are the only ones in the array), so chunks
 c+2.. must wait for their weights. Both are hardened as they are (no flow change): m = 3 as the O5
 candidate (CI 47993273237), m = 4 as a DSE data point (CI 47993278001).
+
+### O5 result: STOPPED (owner's rule: util > ~78 % or slew violations -> stop and report, no flow tuning)
+
+**m = 3** (opt/m3 86e0960, CI 47993273237; all jobs success incl. precheck and CI gl_test):
+util **81.48 %**, stdcell 59,129.2 µm² (+4,624 µm² vs O2; the local estimate said ~+3.9k, ~77 %),
+**slew violations 16** at max_ss (7 at nom_ss and min_ss; worst uo_out[7] 1.139 ns vs 0.75 ns limit,
+_7938_/X 1.130 ns), cap 0, fanout 0, setup +4.320 ns, hold +0.045 ns (min_ff), skew 0.452 ns, DRC/LVS/
+antenna 0. Both stop conditions met; not tuned. **Status: explored, not signed off.**
+What m = 3 showed at RTL [VERIFIED]: test 14/14, test_c 13/13 (incl. test_c_m4_visits_and_div8_split with
+M_VISIT = 3: bursts of 15 B at /2, /4, 10 B at /8, exact byte counts, /CE low 2,060 / 4,020 / 6,360 ns),
+test_float, test_reset, test_devkit 3/3, test_devkit_c; TriLM full matrices EBh /2, /4, /8, A path,
+down_proj all exact. ARUN busy per q_proj row group: /2 7,244 clk (O2 8,740, −17 %), /4 13,627 (O2 16,449,
+−17 %), /8 32,021 (= O2: visits of 2 chunks). The m = 2 calibrated model under-predicts m = 3 by 3.8 %
+(/2) and 1.8 % (/4) (the 5-clk buffer copy per chunk is not in it).
+End-to-end group time with the testbench host is quantised by its ASTAT polling (every 2,000 clk plus
+one SPI transaction): /2 10,340 clk for both O2 and m = 3; /4 19,456 -> 14,898 clk.
+**m = 4** (opt/m4, CI 47993278001): data point, result below when the run finishes.
+Area lesson: the activation buffer and its control cost more after place-and-route than the local
+estimate × 1.49 predicted (m = 3: +4.6k µm² vs +3.9k predicted); the 2x2 tile has no room for it on top
+of O4+O2. Options for the owner (not started): 3x2 tiles (B's experience: slew trouble at 3x2 too), or a
+smaller buffer (e.g. without reset, which would need the X-scan rule changed) — neither is in the brief.
