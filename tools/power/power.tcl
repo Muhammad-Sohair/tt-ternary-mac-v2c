@@ -24,3 +24,18 @@ if {[catch {read_vcd -scope tb/user_project $VCD} err]} {
 report_power
 report_power > ${OUT}_vcd.rpt
 report_power -digits 6 > ${OUT}_vcd_digits.rpt
+# Compute windows: the same dump split by tools/power/vcd_saif.py into ARUN-busy time and the rest.
+# all.saif covers the whole span and must give the read_vcd total above (converter check).
+if {[info exists ::env(SAIF_DIR)]} {
+  foreach w {all busy rest} {
+    set f $::env(SAIF_DIR)/$w.saif
+    if {![file exists $f]} { continue }
+    puts "=== saif $w $f"
+    if {[catch {read_saif -scope tb/user_project $f} err]} {
+      puts "read_saif: $err"
+      continue
+    }
+    report_power
+    report_power -digits 6 > ${OUT}_saif_${w}.rpt
+  }
+}

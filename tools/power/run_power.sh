@@ -46,6 +46,9 @@ cp $SIMDIR/trilm_result_c_div4.json "$OUT/"
 python tools/power/vcd_rebase.py $SIMDIR/power.vcd "$OUT/power0.vcd" | tee "$OUT/vcd_rebase.txt"
 rm -f $SIMDIR/power.vcd
 ls -la "$OUT/power0.vcd"
+# compute windows (owner, 8 Dec): the same activity split into ARUN-busy time (x_state != 0) and the rest,
+# as SAIF; all.saif (whole span) must reproduce the read_vcd numbers
+python tools/power/vcd_saif.py "$OUT/power0.vcd" "$OUT/saif" | tee "$OUT/saif_windows.txt"
 
 for corner in "tt:tt_025C_1v80:nom" "ss:ss_100C_1v60:max" "ff:ff_n40C_1v95:min"; do
   IFS=: read -r tag lib rc <<< "$corner"
@@ -55,10 +58,10 @@ for corner in "tt:tt_025C_1v80:nom" "ss:ss_100C_1v60:max" "ff:ff_n40C_1v95:min";
     -e TLEF=/pdk/sky130A/libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__${rc}.tlef \
     -e LEF=/pdk/sky130A/libs.ref/sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef \
     -e NL="/w/${NL#$ROOT/}" -e SDC="/w/${SDC#$ROOT/}" -e SPEF="/w/${SPEF#$ROOT/}" \
-    -e VCD="/w/${OUT#$ROOT/}/power0.vcd" -e OUT="/w/${OUT#$ROOT/}/$tag" \
+    -e VCD="/w/${OUT#$ROOT/}/power0.vcd" -e OUT="/w/${OUT#$ROOT/}/$tag" -e SAIF_DIR="/w/${OUT#$ROOT/}/saif" \
     ghcr.io/librelane/librelane:3.0.14 openroad -no_init -exit /w/tools/power/power.tcl > "$OUT/sta_$tag.log" 2>&1 \
     || echo "openroad failed for $tag (see sta_$tag.log)"
-  grep -E '^Total|^===|read_vcd|Warning: .*vcd|Error' "$OUT/sta_$tag.log" | head -12 || true
+  grep -E '^Total|^===|^Annotated|read_vcd|read_saif|Warning: .*(vcd|saif)|Error' "$OUT/sta_$tag.log" | head -20 || true
 done
-rm -f "$OUT/power0.vcd"
+rm -f "$OUT/power0.vcd" "$OUT"/saif/*.saif
 python tools/power/summarize.py "$OUT" | tee "$OUT/power_summary.txt"
