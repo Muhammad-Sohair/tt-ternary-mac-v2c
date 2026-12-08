@@ -312,7 +312,7 @@ module tt_um_msohair_tmac2c #(
   localparam [3:0] X_IDLE = 4'd0, X_ACQ = 4'd1, X_GO = 4'd2, X_WAITR = 4'd3,
                    X_RCHK = 4'd4, X_RGO = 4'd5, X_BURST = 4'd6, X_NEXT = 4'd7,
                    X_WAITW = 4'd8, X_FIRE = 4'd9, X_LOADB = 4'd10;
-  localparam integer M  = 4;               // O5: chunks per RAM visit at /2 and /4
+  localparam integer M  = 3;               // O5: chunks per RAM visit at /2 and /4
   localparam integer XB = 5 * (M - 2);     // buffered activation bytes
   localparam [2:0]   M_VIS = M;
   localparam [1:0] XK_INIT = 2'd0, XK_WRITE = 2'd1;

@@ -690,7 +690,7 @@ async def test_c_ebh_resume_switch_and_reset(dut):
 
 
 # ---------------- O5: m = 4 chunks per RAM visit (opt/m4) ----------------
-M_VISIT = 4                                 # src/tt_um_msohair_tmac2c.v localparam M
+M_VISIT = 3                                 # src/tt_um_msohair_tmac2c.v localparam M
 
 
 @cocotb.test()
