@@ -26,7 +26,7 @@ M = [
     ("A: 7 dummy clocks instead of 8", QF, "bitn  <= ebh_q ? 6'd4 : 6'd8;", "bitn  <= ebh_q ? 6'd4 : 6'd7;"),
     ("A: sample point one clk early", QF, "wire       grab = evs[samp + 3'd1]", "wire       grab = evs[samp]"),
     ("A: compute does not wait for weights", TOP,
-     "wire fc_fire  = fc_pend && f_ready && !bist_busy;", "wire fc_fire  = fc_pend && !bist_busy;"),
+     "wire fc_fire  = fc_pend && f_ready && !x_spent_w && !bist_busy;", "wire fc_fire  = fc_pend && !x_spent_w && !bist_busy;"),
     ("A: OVERRUN never set", TOP,
      "if (s_a_we && fc_pend && !fc_fire) f_overrun <= 1'b1;", "if (1'b0) f_overrun <= 1'b1;"),
     ("A: IO0 not released for the dummy clocks", QF,
