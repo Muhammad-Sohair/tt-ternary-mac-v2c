@@ -94,6 +94,16 @@ M = [
     ("O2: reset does not clear the EBh bit", TOP, "f_ebh <= 1'b0;   // 6Bh after reset", "f_ebh <= f_ebh;   // 6Bh after reset"),
     ("O2: flash IO1 enable not routed to the pad", TOP,
      "r_io_oe[1] | f_io_oe[1], f_io_oe[0]", "r_io_oe[1], f_io_oe[0]"),
+    # ---- opt/no-overfetch ----
+    ("NOPF: ARUN still prefetches after its last chunk", TOP,
+     "assign x_next  = ((x_state == X_NEXT) && x_two) | (x_fire && (ar_n != 16'd1)) | x_refetch;",
+     "assign x_next  = (x_state == X_NEXT) | x_fire | x_refetch;"),
+    ("NOPF: the spent flag is never set", TOP, "else if (x_last)                  x_spent <= 1'b1;",
+     "else if (1'b0)                    x_spent <= 1'b1;"),
+    ("NOPF: the next ARUN does not fetch the spent chunk", TOP,
+     "x_spent && (((x_state == X_RCHK) && !f_busy) || fc_refetch);", "x_spent && (fc_refetch);"),
+    ("NOPF: LOAD_FC does not fetch the spent chunk", TOP,
+     "wire        fc_refetch = have_op && (op == OP_LOAD_FC)", "wire        fc_refetch = 1'b0 && (op == OP_LOAD_FC)"),
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))

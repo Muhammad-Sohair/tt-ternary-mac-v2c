@@ -263,7 +263,8 @@ module tt_um_msohair_tmac2c #(
   wire [3:0]       f_io_out, f_io_oe;
   reg              fc_pend, f_overrun;
 
-  wire fc_fire  = fc_pend && f_ready && !bist_busy;
+  wire x_spent_w;                          // opt/no-overfetch: the held chunk was used by ARUN's last compute
+  wire fc_fire  = fc_pend && f_ready && !x_spent_w && !bist_busy;
   wire f_stop   = s_fstop | bist_go | bist_pin_go;
   wire x_next, x_pause;                    // RAM path: flash next/resume, flash pause
 
@@ -325,8 +326,23 @@ module tt_um_msohair_tmac2c #(
   wire        x_fire = (x_state == X_FIRE) && f_ready && !f_busy && !bist_busy;
 
   assign x_busy  = (x_state != X_IDLE) || r_busy;
-  assign x_pause = (x_state == X_ACQ || x_state == X_RCHK) && !f_busy && f_open;
-  assign x_next  = (x_state == X_NEXT) | x_fire;
+  // opt/no-overfetch: ARUN's last compute does not request the next chunk (C prefetched it, which read
+  // past the end of the last matrix). The held chunk is marked spent instead; the next ARUN, or the next
+  // LOAD_FC command, fetches it first. A LOAD_FC-only flow never sets the flag and is unchanged.
+  reg         x_spent;
+  wire        x_last     = ((x_state == X_NEXT) && !x_two) || (x_fire && (ar_n == 16'd1));
+  wire        fc_refetch = have_op && (op == OP_LOAD_FC) && (x_state == X_IDLE) && !f_busy && !bist_busy;
+  wire        x_refetch  = x_spent && (((x_state == X_RCHK) && !f_busy) || fc_refetch);
+  assign x_spent_w = x_spent;
+  always @(posedge clk or posedge rst) begin
+    if (rst)                          x_spent <= 1'b0;
+    else if (s_fstart || f_stop)      x_spent <= 1'b0;
+    else if (x_last)                  x_spent <= 1'b1;
+    else if (x_refetch)               x_spent <= 1'b0;
+  end
+
+  assign x_pause = (x_state == X_ACQ || x_state == X_RCHK) && !f_busy && f_open && !x_refetch;
+  assign x_next  = ((x_state == X_NEXT) && x_two) | (x_fire && (ar_n != 16'd1)) | x_refetch;
   assign x_dec   = x_cmp1 | x_fire;
   assign x_adv   = x_fire && (ar_n != 16'd1);
 
@@ -379,15 +395,16 @@ module tt_um_msohair_tmac2c #(
           if (x_kind == XK_INIT) x_init <= 1'b1;
         end
         X_RCHK: if (!f_busy) begin
-          if (!f_ready) begin x_err_stream <= 1'b1; x_state <= X_IDLE; end
+          if (x_spent) ;                     // x_refetch requests the chunk; wait for it
+          else if (!f_ready) begin x_err_stream <= 1'b1; x_state <= X_IDLE; end
           else if (!f_open) begin x_two <= (ar_n != 16'd1); x_state <= X_RGO; end
         end
         X_RGO:   x_state <= X_BURST;
         X_BURST: if (!r_busy) x_state <= X_NEXT;
-        X_NEXT:  x_state <= x_two ? X_WAITW : X_IDLE;   // resume the flash: chunk c+1 (or the prefetch)
+        X_NEXT:  x_state <= x_two ? X_WAITW : X_IDLE;   // resume the flash for chunk c+1 (last chunk: no fetch)
         X_WAITW: x_state <= X_FIRE;
         X_FIRE:  if (x_fire) begin
-          if (ar_n == 16'd1) x_state <= X_IDLE;     // done; the prefetch runs on, as after LOAD_FC
+          if (ar_n == 16'd1) x_state <= X_IDLE;     // done; no prefetch (the chunk is marked spent)
           else x_state <= X_RCHK;           // m_ptr += 10 (x_adv)
         end
         default: x_state <= X_IDLE;

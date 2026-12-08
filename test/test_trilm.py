@@ -183,7 +183,12 @@ async def run_projection(dut, name, path="c", div=1, tag=None, ebh=None):
     # weights per row). After each compute the chip prefetches the next chunk, so after the LAST row
     # group it reads one chunk past the matrix; on erased flash that is 0xFF (illegal: loads zeros and
     # sets the sticky ILLEGAL flag, chip and model alike - seen in the first /2 run, v2c_07 §2.5).
-    image = list(stream) + [0x79] * NBYTES
+    # opt/no-overfetch: ARUN no longer prefetches after its last chunk, so C's path runs with no
+    # terminator (TRILM_NO_TERMINATOR=1); A's LOAD_FC path is unchanged and keeps it.
+    no_term = os.environ.get("TRILM_NO_TERMINATOR") == "1" and path == "c"
+    if no_term:
+        name += "_noterm"
+    image = list(stream) + ([] if no_term else [0x79] * NBYTES)
 
     # golden: matvec_c over the whole matrix, and plain integer arithmetic
     gold_groups, _ = matvec_c(W, x, flash_page=PAGE, act_base=BASE)
@@ -260,6 +265,8 @@ async def run_projection(dut, name, path="c", div=1, tag=None, ebh=None):
     assert bus.max_ram_cs_low < APS6404L_3SQR_SN.t_cem_max_ns, bus.max_ram_cs_low
     bus.check(name)
     cmd = 0xEB if ebh else 0x6B
+    if no_term:
+        assert bus.f_max_byte == (PAGE << 8) + len(stream) - 1, f"{name}: read up to 0x{bus.f_max_byte:06x}"
     assert all(c == cmd for c, _ in bus.f_cmds), f"{name}: flash commands {sorted({hex(c) for c, _ in bus.f_cmds})}"
     open_clocks = sorted({n for _, n in bus.f_open_clocks})
     assert open_clocks == [20 if ebh else 40], f"{name}: SCK rises to the first nibble {open_clocks}"
@@ -277,7 +284,8 @@ async def run_projection(dut, name, path="c", div=1, tag=None, ebh=None):
                dequant=dq, setup=setup, per_group=per_group, total=tot,
                max_ram_cs_low_ns=bus.max_ram_cs_low, sim_ns=get_sim_time("ns"), power_window=window,
                wall_s=round(time.time() - t_wall, 1), host_spi_half_clk=HALF,
-               flash_cmd=f"{cmd:02X}h", flash_open_sck=open_clocks[0],
+               flash_cmd=f"{cmd:02X}h", flash_open_sck=open_clocks[0], terminator_chunk=not no_term,
+               flash_max_byte_read=bus.f_max_byte, flash_stream_end=(PAGE << 8) + len(stream) - 1,
                flash_mode_bytes=sorted({f"{b:02X}" for b in bus.f_modes}),
                min_io_release_margin_ns=(None if bus.min_release_margin == float("inf") else bus.min_release_margin))
     pathlib.Path(f"trilm_result_{name}.json").write_text(json.dumps(res, indent=1))

@@ -273,19 +273,26 @@ class TMAC2C(TMAC2):
         self.a_init = False
         self.err_div = self.err_stream = self.overrun = self.noinit = self.aborted = self.blocked = False
         self.f_paused = False                 # flash /CS high with the chunk held (RAM used the bus)
+        self.f_spent = False                  # opt/no-overfetch: ARUN used the held chunk, none fetched
 
     # flash stream: a paused stream is still "ready"; LOAD_FC / ARUN resume it
     def fstart(self, page):
         super().fstart(page)
-        self.f_paused = False
+        self.f_paused = self.f_spent = False
 
     def fstop(self):
         super().fstop()
-        self.f_paused = False
+        self.f_paused = self.f_spent = False
+
+    def _unspend(self):
+        if self.f_spent:                      # fetch the chunk ARUN did not prefetch
+            self._fetch_chunk()
+            self.f_spent = False
 
     def load_fc(self, acts):
         if acts:
             self.f_paused = False
+            self._unspend()
         super().load_fc(acts)
 
     def fstat(self):
@@ -334,7 +341,16 @@ class TMAC2C(TMAC2):
             self.err_stream = True
             return
         acts = [self.psram.get(base + i, PSRAM_UNWRITTEN) for i in range(nchunks * COLS)]
-        self.load_fc(acts)
+        self.load_fc(acts[:-COLS])            # every chunk but the last: compute, then fetch the next
+        self._unspend()
+        self.f_paused = False
+        for i, b in enumerate(acts[-COLS:]):  # the last chunk: compute, no prefetch (opt/no-overfetch)
+            self.write_act(i, b)
+        self.compute(clear=False)
+        self.f_spent = True
+        # m = 2 visits: a last visit of one chunk leaves the flash paused (it was paused for the RAM burst
+        # and nothing resumes it); a last visit of two resumed it for the second chunk (/CS stays low)
+        self.f_paused = nchunks % 2 == 1
 
     def astat(self, busy=False):
         return (busy << 7 | self.a_init << 6 | self.err_div << 5 | self.err_stream << 4

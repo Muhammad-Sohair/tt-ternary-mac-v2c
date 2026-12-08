@@ -51,6 +51,7 @@ class PmodBus:
         self.f_drive_until = -1.0
         self.f_release_t, self.prev_io_oe = None, 0
         self.min_release_margin = float("inf")             # chip IO release -> flash's first launching fall
+        self.f_max_byte = -1                               # highest flash byte address the chip read
         self.task = cocotb.start_soon(self._run())
         self.task_oe = cocotb.start_soon(self._watch_oe())
 
@@ -199,6 +200,7 @@ class PmodBus:
                 n = self.f_n
                 self.f_n += 1
                 byte = self.image.get(self.addr + n // 2, FLASH_ERASED)
+                self.f_max_byte = max(self.f_max_byte, self.addr + n // 2)
                 nib = (byte >> 4) if n % 2 == 0 else (byte & 0xF)
                 garbage = self.rng.randrange(16)
                 cocotb.start_soon(self._later(self.t_hold, lambda g=garbage: self._flash_out(g)))
@@ -687,3 +689,49 @@ async def test_c_ebh_resume_switch_and_reset(dut):
     await xfer(dut, [OP_FSTART, 0x02, 0x10]); m.fstart(0x0210); await wait_ready(dut)
     check_opens(bus, 0x6B, "after reset", first)
     bus.check("EBh resume/switch/reset")
+
+
+# ---------------- opt/no-overfetch ----------------
+@cocotb.test()
+async def test_c_no_overfetch(dut):
+    """opt/no-overfetch: ARUN never reads past its last chunk. A matrix written right before erased flash
+    (no terminator chunk) runs group by group with ARUN at /2, /4, /8 with 6Bh and EBh: every group exact,
+    no ILLEGAL, and the highest flash byte the chip reads is the matrix's last byte. Then A's LOAD_FC
+    continues a stream that ARUN left spent (the chunk is fetched on the LOAD_FC command)."""
+    await start(dut)
+    bus = PmodBus(dut, {})
+    m = TMAC2C()
+    rng = random.Random(81)
+    await ainit(dut, m)
+    for i, (div, ebh) in enumerate(((0, 0), (1, 1), (2, 0), (2, 1), (1, 0))):
+        await fcfg(dut, m, div, ebh)
+        n, k = rng.choice(((8, 13), (9, 23), (12, 5)))
+        W = rand_matrix(rng, n, k)
+        x = [rng.randrange(-128, 128) for _ in range(k)]
+        page = 0x40 + 4 * i
+        stream, groups, chunks = pack_stream(W)
+        end = (page << 8) + len(stream)
+        bus.f_max_byte = -1
+        await matvec_c_on_chip(dut, m, bus, W, x, page=page, base=rng.randrange(0, 1 << 20),
+                               tag=f"no-overfetch /{2 << div} {'EBh' if ebh else '6Bh'}")
+        assert bus.f_max_byte == end - 1, f"read up to 0x{bus.f_max_byte:06x}, matrix ends at 0x{end - 1:06x}"
+        assert not (await xfer(dut, [OP_ASTAT], 1))[0] & 0x08, "ILLEGAL seen"   # STATUS bit 3 while sending
+    # LOAD_FC after a spent ARUN: stream of 2 groups; group 0 by ARUN, group 1 by host LOAD_FC
+    await fcfg(dut, m, 1, 0)
+    W = rand_matrix(rng, 8, 10)
+    stream, _, chunks = pack_stream(W)
+    bus.image.update(image_at(0x0300, stream)); m.flash.update(image_at(0x0300, stream))
+    x = [rng.randrange(-128, 128) for _ in range(10)]
+    xp = pack_acts(x, chunks)
+    await awrite(dut, m, 0x200, xp)
+    await xfer(dut, [OP_FSTART, 0x03, 0x00]); m.fstart(0x0300); await wait_ready(dut)
+    await xfer(dut, [OP_CLEAR]); m.clear()
+    await arun(dut, m, 0x200, chunks)
+    await wait_ready(dut)
+    await check_c(dut, m, "group 0 by ARUN")
+    assert m.acc == [sum(w * v for w, v in zip(row, x)) for row in W[:4]]
+    await xfer(dut, [OP_CLEAR]); m.clear()
+    await xfer(dut, [OP_LOAD_FC] + xp); m.load_fc(xp); await wait_ready(dut)
+    await check_c(dut, m, "group 1 by LOAD_FC after a spent ARUN")
+    assert m.acc == [sum(w * v for w, v in zip(row, x)) for row in W[4:]]
+    bus.check("no-overfetch")

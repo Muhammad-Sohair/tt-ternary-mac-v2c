@@ -58,6 +58,7 @@ RAM B is never selected, and no IO line is driven by both sides. `pytest psram_m
 | test_c: test_c_dead_ram_chip_still_behaves_like_a | a RAM that never drives: ARUN terminates, then every A operation is exact |
 | test_c: test_c_ebh_matvec_all_dividers | O2: with FCFG bit 4 every flash (re)open is EBh (20 SCK to the first nibble), y = W·x exact at /2, /4, /8; the bus model checks the 6 address + 2 mode clocks on IO0–IO3, M7–4 = Fh, the IO release before the flash drives, and no bus fight |
 | test_c: test_c_ebh_resume_switch_and_reset | O2: EBh re-opens resume at the exact next byte (page crossing, LOAD_FC/AWRITE/ARUN interleave); switching 6Bh/EBh while paused; FSTAT returns bit 4; reset clears it |
+| test_c: test_c_no_overfetch | opt/no-overfetch: matrices placed just before erased flash run by ARUN at /2, /4, /8 (6Bh and EBh): exact, no ILLEGAL, the last flash byte read is the matrix's last byte; LOAD_FC continues a stream that ARUN left spent |
 | test_c: test_c_arbiter_waits_for_flash_cs_high | the closest legal schedule to mutant #19's window; an RTL invariant monitor on every clock (notes/v2c_05) |
 | test_float: test_float_inputs_v1_flow | `uio_in` left high-Z: the v1 flow and BIST give exact results and no output is X |
 | test_reset: test_reset_needs_clock_edges | 0 clock edges during `rst_n` low: no reset; 1, 2, 3, 10 edges: reset (needs edges after release too) |
