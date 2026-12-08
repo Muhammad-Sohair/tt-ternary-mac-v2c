@@ -140,7 +140,10 @@ def run_job(j, a):
             pre = subprocess.run([sys.executable, "patch_lib.py", str(lib)], cwd=tdir, capture_output=True, text=True)
             pre2 = subprocess.run([sys.executable, "fold_ic.py", f"corners/{j['corner']}.sdf",
                                    f"corners/{j['corner']}_folded.sdf"], cwd=tdir, capture_output=True, text=True)
-            rec["sdf_prep"] = (pre.stdout + pre2.stdout).strip().replace("\n", " | ")[:300]
+            # escaped hierarchical cell names (O4's FA/HA tree) -> plain names, or Icarus skips their SDF
+            pre3 = subprocess.run([sys.executable, str(ROOT / "tools" / "sdf_flat_names.py"), "gate_level_netlist.v",
+                                   f"corners/{j['corner']}_folded.sdf"], cwd=tdir, capture_output=True, text=True)
+            rec["sdf_prep"] = (pre.stdout + pre2.stdout + pre3.stdout + pre3.stderr).strip().replace("\n", " | ")[:400]
             for f in (wd / "test").glob("*.py"):
                 shutil.copy(f, tdir / f.name)
             args.append(f"CORNER={j['corner']}")
@@ -156,6 +159,10 @@ def run_job(j, a):
         if j["level"] == "sdf":
             rec["sdf_errors"] = len(re.findall(r"SDF ERROR", log))
             rec["sdf_warnings"] = len(re.findall(r"SDF WARNING", log))
+            if rec["sdf_errors"] or rec["sdf_warnings"]:
+                # an un-annotated cell simulates without its delays: the run does not count as SDF evidence
+                rec["error"] = (rec.get("error", "") + f" SDF not fully annotated ({rec['sdf_errors']} errors, "
+                                f"{rec['sdf_warnings']} warnings)").strip()
         if j["module"] == "test_xscan" and (tdir / "xscan_report.json").exists():
             r = json.loads((tdir / "xscan_report.json").read_text())
             rec.update(xscan_nets=r["nets"], xscan_first_x=r["first_x_cycle"], netlist_md5=r.get("netlist_md5"))

@@ -33,12 +33,14 @@ else
   mkdir -p $S/corners
   cp $W/56-openroad-stapostpnr/nom_tt_025C_1v80/tt_um_msohair_tmac2c__nom_tt_025C_1v80.sdf $S/corners/nom_tt_025C_1v80.sdf
   (cd $S && python patch_lib.py "$PDK_ROOT/sky130A/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v" \
-         && python fold_ic.py corners/nom_tt_025C_1v80.sdf corners/nom_tt_025C_1v80_folded.sdf) | tee "$OUT/sdf_prep.log"
+         && python fold_ic.py corners/nom_tt_025C_1v80.sdf corners/nom_tt_025C_1v80_folded.sdf \
+         && python "$ROOT/tools/sdf_flat_names.py" gate_level_netlist.v corners/nom_tt_025C_1v80_folded.sdf) | tee "$OUT/sdf_prep.log"
   cp test/*.py $S/
   (cd $S && COMPILE_ARGS=-DPOWER_VCD make GATES=yes FST= CORNER=nom_tt_025C_1v80 COCOTB_TEST_MODULES=test_trilm \
      COCOTB_TEST_FILTER='test_trilm_projection_c$' > "$OUT/sim.log" 2>&1) || true
   SIMDIR=$S
   echo "SDF ERROR lines: $(grep -c 'SDF ERROR' "$OUT/sim.log" || true)" | tee -a "$OUT/sdf_prep.log"
+  echo "SDF WARNING lines: $(grep -c 'SDF WARNING' "$OUT/sim.log" || true)" | tee -a "$OUT/sdf_prep.log"
 fi
 grep -E 'TESTS=|c_div4:' "$OUT/sim.log" | tee "$OUT/sim_summary.txt"
 grep -q 'FAIL=0' "$OUT/sim.log"
