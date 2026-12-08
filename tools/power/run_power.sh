@@ -42,7 +42,8 @@ else
 fi
 grep -E 'TESTS=|c_div4:' "$OUT/sim.log" | tee "$OUT/sim_summary.txt"
 grep -q 'FAIL=0' "$OUT/sim.log"
-cp $SIMDIR/trilm_result_c_div4.json "$OUT/"
+# with TRILM_EBH=1 the result file is trilm_result_c_div4_ebh.json
+cp "$(ls $SIMDIR/trilm_result_c_div4*.json | head -1)" "$OUT/trilm_result_c_div4.json"
 python tools/power/vcd_rebase.py $SIMDIR/power.vcd "$OUT/power0.vcd" | tee "$OUT/vcd_rebase.txt"
 rm -f $SIMDIR/power.vcd
 ls -la "$OUT/power0.vcd"
