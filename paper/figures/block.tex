@@ -1,0 +1,35 @@
+% Architecture block diagram (TikZ). Included by main.tex; standalone test: pdflatex block_test.tex
+\begin{tikzpicture}[
+  font=\scriptsize, >=stealth, node distance=3mm,
+  blk/.style={draw, rounded corners=1pt, align=center, minimum height=7mm, inner sep=2pt},
+  ext/.style={draw, dashed, align=center, minimum height=7mm, inner sep=2pt},
+  bus/.style={line width=1.1pt}]
+  \node[blk, minimum width=16mm] (spi) {host SPI\\slave, commands};
+  \node[blk, right=4mm of spi, minimum width=24mm] (arr) {$4\times5$ ternary MAC array\\base-3 decode, 24-bit acc.};
+  \node[blk, below=3mm of arr, minimum width=24mm] (rq) {readout sat16(acc $\gg s$)};
+  \node[blk, below=3mm of spi, minimum width=16mm] (bist) {BIST (LFSR)};
+  \node[blk, right=4mm of arr, minimum width=18mm] (fl) {flash streamer\\byte pointer,\\pause / resume};
+  \node[blk, below=3mm of fl, minimum width=18mm] (ram) {PSRAM\\sequencer};
+  \node[blk, below=3mm of ram, minimum width=18mm] (arb) {ARUN sequencer,\\bus arbiter};
+  \node[draw, dotted, fit=(spi)(arr)(rq)(bist)(fl)(ram)(arb), inner sep=2.5mm] (chip) {};
+  \node[anchor=south west, font=\tiny] at (chip.north west) {chip ($2\times2$ tiles)};
+  \node[ext, right=9mm of fl] (flash) {QSPI flash\\(weights)};
+  \node[ext, right=9mm of arb] (psram) {QSPI PSRAM\\(activations)};
+  \coordinate (bx) at ($(chip.east)+(3mm,0)$);
+  \draw[bus] (bx |- flash.west) -- (bx |- psram.west);
+  \draw[bus] (bx |- flash.west) -- (flash.west);
+  \draw[bus] (bx |- psram.west) -- (psram.west);
+  \draw[bus] (fl.east) -- (bx |- fl.east);
+  \draw[bus] (ram.east) -- (bx |- ram.east);
+  \node[font=\tiny, align=left, anchor=west] at ($(bx)+(1mm,-1mm)$) {shared\\SCK, IO0--3};
+  \draw[->] (spi) -- (arr);
+  \draw[->] (fl) -- node[above, font=\tiny]{W} (arr);
+  \draw[->] (ram.west) -- ++(-2mm,0) |- node[pos=0.75, below, font=\tiny]{a} ($(arr.south)+(6mm,-1.5mm)$) -- ($(arr.south)+(6mm,0)$);
+  \draw[->] ($(arr.south)+(-3mm,0)$) -- ($(rq.north)+(-3mm,0)$);
+  \draw[->] (rq.west) -| (spi.south);
+  \draw[->] (bist.east) -- ++(1.5mm,0) |- ($(arr.west)+(0,-2mm)$);
+  \draw[<->] (arb) -- (ram);
+  \draw[<->] (arb.west) -- ++(-1mm,0) |- ($(fl.south west)+(0,1mm)$);
+  \node[left=3mm of spi, align=center, font=\tiny] (host) {host};
+  \draw[<->] (host) -- (spi);
+\end{tikzpicture}
