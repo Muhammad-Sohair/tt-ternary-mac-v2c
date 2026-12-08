@@ -1,0 +1,107 @@
+{
+ "netlist": "O2_flash-ebh_run47983872481\\GDS_logs\\runs\\wokwi\\final\\nl\\tt_um_msohair_tmac2c.nl.v",
+ "flops": 560,
+ "power_report": "runs\\power_ci_48004668229\\power-sdf\\tt_saif_busy.rpt",
+ "arun_power_W": 0.0022302974,
+ "groups_W": {
+  "Sequential": 0.001131403,
+  "Combinational": 0.0001066127,
+  "Clock": 0.0009922817
+ },
+ "pj_per_mac_arun_sdf_tt": 358.261,
+ "groups": [
+  {
+   "group": "accumulators",
+   "flops": 96,
+   "duty": 0.00625,
+   "icg": 1,
+   "coarse": true
+  },
+  {
+   "group": "dot pipeline",
+   "flops": 44,
+   "duty": 0.00625,
+   "icg": 1,
+   "coarse": true
+  },
+  {
+   "group": "BIST",
+   "flops": 47,
+   "duty": 0.0,
+   "icg": 1,
+   "coarse": true
+  },
+  {
+   "group": "host SPI datapath",
+   "flops": 51,
+   "duty": 0.05,
+   "icg": 1,
+   "coarse": true
+  },
+  {
+   "group": "weights (per row)",
+   "flops": 40,
+   "duty": 0.00625,
+   "icg": 4,
+   "coarse": false
+  },
+  {
+   "group": "activations (per byte)",
+   "flops": 40,
+   "duty": 0.00625,
+   "icg": 5,
+   "coarse": false
+  },
+  {
+   "group": "decoder input",
+   "flops": 10,
+   "duty": 0.025,
+   "icg": 1,
+   "coarse": false
+  },
+  {
+   "group": "config",
+   "flops": 20,
+   "duty": 0.0,
+   "icg": 1,
+   "coarse": false
+  },
+  {
+   "group": "ARUN pointers",
+   "flops": 40,
+   "duty": 0.0125,
+   "icg": 1,
+   "coarse": false
+  }
+ ],
+ "plans": {
+  "coarse_leaf0.6": {
+   "gated_flops": 238,
+   "icgs": 4,
+   "arun_power_W": 0.0015227,
+   "saving_pct": 31.7,
+   "pj_per_mac_arun": 244.6
+  },
+  "coarse_leaf0.8": {
+   "gated_flops": 238,
+   "icgs": 4,
+   "arun_power_W": 0.001441,
+   "saving_pct": 35.4,
+   "pj_per_mac_arun": 231.5
+  },
+  "fine_leaf0.6": {
+   "gated_flops": 388,
+   "icgs": 16,
+   "arun_power_W": 0.001103,
+   "saving_pct": 50.5,
+   "pj_per_mac_arun": 177.2
+  },
+  "fine_leaf0.8": {
+   "gated_flops": 388,
+   "icgs": 16,
+   "arun_power_W": 0.0009729,
+   "saving_pct": 56.4,
+   "pj_per_mac_arun": 156.3
+  }
+ }
+}

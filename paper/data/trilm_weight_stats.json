@@ -1,0 +1,1479 @@
+{
+ "source": "SpectraSuite/TriLM_99M_Unpacked@61cd2c766000fc544595d6570ad1990017d0cb43 (cached)",
+ "tensors": 112,
+ "trits": 48234496,
+ "p_minus1_zero_plus1": [
+  0.29481,
+  0.4097,
+  0.29549
+ ],
+ "H_order0_bits_per_trit": 1.5666,
+ "packing_bits_per_trit": 1.6,
+ "H_packed_byte_bits": 7.8092,
+ "H_packed_byte_bits_per_trit": 1.5618,
+ "all_zero_byte_fraction": 0.02662,
+ "all_zero_chunk_fraction_R4": 0.002072,
+ "H_range_over_tensors": [
+  0.8396,
+  1.5849
+ ],
+ "best_case_flash_byte_saving_entropy_coded": 0.0238,
+ "per_tensor": [
+  {
+   "name": "model.layers.0.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.34917,
+    0.3012,
+    0.34963
+   ],
+   "H_bits_per_trit": 1.5816
+  },
+  {
+   "name": "model.layers.0.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.33101,
+    0.33347,
+    0.33552
+   ],
+   "H_bits_per_trit": 1.5849
+  },
+  {
+   "name": "model.layers.0.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.35685,
+    0.28666,
+    0.35649
+   ],
+   "H_bits_per_trit": 1.5777
+  },
+  {
+   "name": "model.layers.0.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30622,
+    0.38779,
+    0.30599
+   ],
+   "H_bits_per_trit": 1.5756
+  },
+  {
+   "name": "model.layers.0.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.18323,
+    0.63412,
+    0.18265
+   ],
+   "H_bits_per_trit": 1.3133
+  },
+  {
+   "name": "model.layers.0.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29839,
+    0.40388,
+    0.29772
+   ],
+   "H_bits_per_trit": 1.5693
+  },
+  {
+   "name": "model.layers.0.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.08623,
+    0.82635,
+    0.08743
+   ],
+   "H_bits_per_trit": 0.8396
+  },
+  {
+   "name": "model.layers.1.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.29988,
+    0.39869,
+    0.30143
+   ],
+   "H_bits_per_trit": 1.5715
+  },
+  {
+   "name": "model.layers.1.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.3065,
+    0.38666,
+    0.30684
+   ],
+   "H_bits_per_trit": 1.5759
+  },
+  {
+   "name": "model.layers.1.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29651,
+    0.40565,
+    0.29784
+   ],
+   "H_bits_per_trit": 1.5685
+  },
+  {
+   "name": "model.layers.1.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.27119,
+    0.45747,
+    0.27134
+   ],
+   "H_bits_per_trit": 1.5373
+  },
+  {
+   "name": "model.layers.1.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29287,
+    0.4158,
+    0.29133
+   ],
+   "H_bits_per_trit": 1.5636
+  },
+  {
+   "name": "model.layers.1.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29771,
+    0.40634,
+    0.29595
+   ],
+   "H_bits_per_trit": 1.5682
+  },
+  {
+   "name": "model.layers.1.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.26591,
+    0.46714,
+    0.26695
+   ],
+   "H_bits_per_trit": 1.5297
+  },
+  {
+   "name": "model.layers.10.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30893,
+    0.38019,
+    0.31088
+   ],
+   "H_bits_per_trit": 1.578
+  },
+  {
+   "name": "model.layers.10.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30383,
+    0.38757,
+    0.3086
+   ],
+   "H_bits_per_trit": 1.5756
+  },
+  {
+   "name": "model.layers.10.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30728,
+    0.3849,
+    0.30782
+   ],
+   "H_bits_per_trit": 1.5765
+  },
+  {
+   "name": "model.layers.10.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.24124,
+    0.51976,
+    0.23901
+   ],
+   "H_bits_per_trit": 1.4791
+  },
+  {
+   "name": "model.layers.10.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31081,
+    0.3797,
+    0.30949
+   ],
+   "H_bits_per_trit": 1.5781
+  },
+  {
+   "name": "model.layers.10.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.26242,
+    0.47494,
+    0.26263
+   ],
+   "H_bits_per_trit": 1.5232
+  },
+  {
+   "name": "model.layers.10.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31733,
+    0.36535,
+    0.31732
+   ],
+   "H_bits_per_trit": 1.5817
+  },
+  {
+   "name": "model.layers.11.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.31504,
+    0.37072,
+    0.31424
+   ],
+   "H_bits_per_trit": 1.5805
+  },
+  {
+   "name": "model.layers.11.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30433,
+    0.38935,
+    0.30633
+   ],
+   "H_bits_per_trit": 1.575
+  },
+  {
+   "name": "model.layers.11.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30855,
+    0.38393,
+    0.30752
+   ],
+   "H_bits_per_trit": 1.5768
+  },
+  {
+   "name": "model.layers.11.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.20411,
+    0.5904,
+    0.20549
+   ],
+   "H_bits_per_trit": 1.3859
+  },
+  {
+   "name": "model.layers.11.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31309,
+    0.3741,
+    0.31282
+   ],
+   "H_bits_per_trit": 1.5797
+  },
+  {
+   "name": "model.layers.11.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.22644,
+    0.54732,
+    0.22624
+   ],
+   "H_bits_per_trit": 1.4462
+  },
+  {
+   "name": "model.layers.11.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31788,
+    0.36446,
+    0.31766
+   ],
+   "H_bits_per_trit": 1.5819
+  },
+  {
+   "name": "model.layers.12.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.29193,
+    0.41682,
+    0.29125
+   ],
+   "H_bits_per_trit": 1.5631
+  },
+  {
+   "name": "model.layers.12.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.28395,
+    0.42997,
+    0.28608
+   ],
+   "H_bits_per_trit": 1.5558
+  },
+  {
+   "name": "model.layers.12.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.2982,
+    0.40286,
+    0.29895
+   ],
+   "H_bits_per_trit": 1.5697
+  },
+  {
+   "name": "model.layers.12.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.25477,
+    0.48844,
+    0.25679
+   ],
+   "H_bits_per_trit": 1.5112
+  },
+  {
+   "name": "model.layers.12.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30028,
+    0.39793,
+    0.30178
+   ],
+   "H_bits_per_trit": 1.5718
+  },
+  {
+   "name": "model.layers.12.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.27782,
+    0.44346,
+    0.27872
+   ],
+   "H_bits_per_trit": 1.5473
+  },
+  {
+   "name": "model.layers.12.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31949,
+    0.35955,
+    0.32096
+   ],
+   "H_bits_per_trit": 1.5828
+  },
+  {
+   "name": "model.layers.13.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30741,
+    0.38415,
+    0.30844
+   ],
+   "H_bits_per_trit": 1.5768
+  },
+  {
+   "name": "model.layers.13.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.28171,
+    0.43719,
+    0.2811
+   ],
+   "H_bits_per_trit": 1.5514
+  },
+  {
+   "name": "model.layers.13.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30486,
+    0.39041,
+    0.30473
+   ],
+   "H_bits_per_trit": 1.5747
+  },
+  {
+   "name": "model.layers.13.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.23381,
+    0.53296,
+    0.23323
+   ],
+   "H_bits_per_trit": 1.4639
+  },
+  {
+   "name": "model.layers.13.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.33205,
+    0.33817,
+    0.32978
+   ],
+   "H_bits_per_trit": 1.5849
+  },
+  {
+   "name": "model.layers.13.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.25809,
+    0.48357,
+    0.25834
+   ],
+   "H_bits_per_trit": 1.5157
+  },
+  {
+   "name": "model.layers.13.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.33605,
+    0.33094,
+    0.33301
+   ],
+   "H_bits_per_trit": 1.5849
+  },
+  {
+   "name": "model.layers.14.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.31514,
+    0.36968,
+    0.31518
+   ],
+   "H_bits_per_trit": 1.5807
+  },
+  {
+   "name": "model.layers.14.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29662,
+    0.40939,
+    0.29399
+   ],
+   "H_bits_per_trit": 1.5668
+  },
+  {
+   "name": "model.layers.14.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30978,
+    0.37888,
+    0.31134
+   ],
+   "H_bits_per_trit": 1.5784
+  },
+  {
+   "name": "model.layers.14.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.21227,
+    0.57493,
+    0.21281
+   ],
+   "H_bits_per_trit": 1.4088
+  },
+  {
+   "name": "model.layers.14.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30313,
+    0.39207,
+    0.30481
+   ],
+   "H_bits_per_trit": 1.5741
+  },
+  {
+   "name": "model.layers.14.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.23589,
+    0.52807,
+    0.23604
+   ],
+   "H_bits_per_trit": 1.4697
+  },
+  {
+   "name": "model.layers.14.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.34168,
+    0.31358,
+    0.34474
+   ],
+   "H_bits_per_trit": 1.5837
+  },
+  {
+   "name": "model.layers.15.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.29543,
+    0.40867,
+    0.2959
+   ],
+   "H_bits_per_trit": 1.5671
+  },
+  {
+   "name": "model.layers.15.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30364,
+    0.39345,
+    0.30291
+   ],
+   "H_bits_per_trit": 1.5735
+  },
+  {
+   "name": "model.layers.15.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30168,
+    0.39646,
+    0.30187
+   ],
+   "H_bits_per_trit": 1.5724
+  },
+  {
+   "name": "model.layers.15.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.17265,
+    0.65406,
+    0.17329
+   ],
+   "H_bits_per_trit": 1.2763
+  },
+  {
+   "name": "model.layers.15.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30659,
+    0.38632,
+    0.30709
+   ],
+   "H_bits_per_trit": 1.5761
+  },
+  {
+   "name": "model.layers.15.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.19764,
+    0.60527,
+    0.19709
+   ],
+   "H_bits_per_trit": 1.3625
+  },
+  {
+   "name": "model.layers.15.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.34339,
+    0.31733,
+    0.33928
+   ],
+   "H_bits_per_trit": 1.5841
+  },
+  {
+   "name": "model.layers.2.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.29478,
+    0.40957,
+    0.29565
+   ],
+   "H_bits_per_trit": 1.5667
+  },
+  {
+   "name": "model.layers.2.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30615,
+    0.38465,
+    0.3092
+   ],
+   "H_bits_per_trit": 1.5766
+  },
+  {
+   "name": "model.layers.2.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.3048,
+    0.39126,
+    0.30394
+   ],
+   "H_bits_per_trit": 1.5743
+  },
+  {
+   "name": "model.layers.2.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.2765,
+    0.44724,
+    0.27625
+   ],
+   "H_bits_per_trit": 1.5447
+  },
+  {
+   "name": "model.layers.2.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.3067,
+    0.38687,
+    0.30643
+   ],
+   "H_bits_per_trit": 1.5759
+  },
+  {
+   "name": "model.layers.2.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31827,
+    0.36494,
+    0.31679
+   ],
+   "H_bits_per_trit": 1.5818
+  },
+  {
+   "name": "model.layers.2.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29885,
+    0.40057,
+    0.30059
+   ],
+   "H_bits_per_trit": 1.5707
+  },
+  {
+   "name": "model.layers.3.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30442,
+    0.39059,
+    0.30499
+   ],
+   "H_bits_per_trit": 1.5746
+  },
+  {
+   "name": "model.layers.3.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29106,
+    0.41417,
+    0.29477
+   ],
+   "H_bits_per_trit": 1.5645
+  },
+  {
+   "name": "model.layers.3.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29908,
+    0.40138,
+    0.29954
+   ],
+   "H_bits_per_trit": 1.5704
+  },
+  {
+   "name": "model.layers.3.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29396,
+    0.41489,
+    0.29115
+   ],
+   "H_bits_per_trit": 1.5641
+  },
+  {
+   "name": "model.layers.3.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30545,
+    0.38956,
+    0.30499
+   ],
+   "H_bits_per_trit": 1.575
+  },
+  {
+   "name": "model.layers.3.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31346,
+    0.37439,
+    0.31215
+   ],
+   "H_bits_per_trit": 1.5796
+  },
+  {
+   "name": "model.layers.3.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29012,
+    0.42004,
+    0.28984
+   ],
+   "H_bits_per_trit": 1.5614
+  },
+  {
+   "name": "model.layers.4.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.28327,
+    0.434,
+    0.28273
+   ],
+   "H_bits_per_trit": 1.5534
+  },
+  {
+   "name": "model.layers.4.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.31064,
+    0.37367,
+    0.31568
+   ],
+   "H_bits_per_trit": 1.5797
+  },
+  {
+   "name": "model.layers.4.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30766,
+    0.38495,
+    0.30739
+   ],
+   "H_bits_per_trit": 1.5765
+  },
+  {
+   "name": "model.layers.4.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29598,
+    0.40974,
+    0.29428
+   ],
+   "H_bits_per_trit": 1.5666
+  },
+  {
+   "name": "model.layers.4.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30763,
+    0.38655,
+    0.30582
+   ],
+   "H_bits_per_trit": 1.576
+  },
+  {
+   "name": "model.layers.4.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30046,
+    0.40065,
+    0.29889
+   ],
+   "H_bits_per_trit": 1.5707
+  },
+  {
+   "name": "model.layers.4.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31823,
+    0.36493,
+    0.31685
+   ],
+   "H_bits_per_trit": 1.5818
+  },
+  {
+   "name": "model.layers.5.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.28438,
+    0.43156,
+    0.28406
+   ],
+   "H_bits_per_trit": 1.5549
+  },
+  {
+   "name": "model.layers.5.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30803,
+    0.37947,
+    0.3125
+   ],
+   "H_bits_per_trit": 1.5782
+  },
+  {
+   "name": "model.layers.5.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30218,
+    0.39519,
+    0.30263
+   ],
+   "H_bits_per_trit": 1.5729
+  },
+  {
+   "name": "model.layers.5.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.26374,
+    0.47172,
+    0.26455
+   ],
+   "H_bits_per_trit": 1.526
+  },
+  {
+   "name": "model.layers.5.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31126,
+    0.37574,
+    0.313
+   ],
+   "H_bits_per_trit": 1.5792
+  },
+  {
+   "name": "model.layers.5.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.28979,
+    0.41965,
+    0.29056
+   ],
+   "H_bits_per_trit": 1.5616
+  },
+  {
+   "name": "model.layers.5.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30023,
+    0.39902,
+    0.30075
+   ],
+   "H_bits_per_trit": 1.5714
+  },
+  {
+   "name": "model.layers.6.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30108,
+    0.39575,
+    0.30317
+   ],
+   "H_bits_per_trit": 1.5727
+  },
+  {
+   "name": "model.layers.6.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29872,
+    0.39678,
+    0.3045
+   ],
+   "H_bits_per_trit": 1.5722
+  },
+  {
+   "name": "model.layers.6.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29567,
+    0.40887,
+    0.29546
+   ],
+   "H_bits_per_trit": 1.567
+  },
+  {
+   "name": "model.layers.6.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.26784,
+    0.46391,
+    0.26825
+   ],
+   "H_bits_per_trit": 1.5323
+  },
+  {
+   "name": "model.layers.6.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30141,
+    0.39926,
+    0.29933
+   ],
+   "H_bits_per_trit": 1.5713
+  },
+  {
+   "name": "model.layers.6.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29518,
+    0.41003,
+    0.29479
+   ],
+   "H_bits_per_trit": 1.5665
+  },
+  {
+   "name": "model.layers.6.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30289,
+    0.39148,
+    0.30564
+   ],
+   "H_bits_per_trit": 1.5743
+  },
+  {
+   "name": "model.layers.7.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30667,
+    0.38628,
+    0.30705
+   ],
+   "H_bits_per_trit": 1.5761
+  },
+  {
+   "name": "model.layers.7.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30005,
+    0.39469,
+    0.30526
+   ],
+   "H_bits_per_trit": 1.573
+  },
+  {
+   "name": "model.layers.7.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29048,
+    0.41811,
+    0.29141
+   ],
+   "H_bits_per_trit": 1.5625
+  },
+  {
+   "name": "model.layers.7.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.21904,
+    0.56313,
+    0.21783
+   ],
+   "H_bits_per_trit": 1.4253
+  },
+  {
+   "name": "model.layers.7.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.31224,
+    0.37694,
+    0.31082
+   ],
+   "H_bits_per_trit": 1.5789
+  },
+  {
+   "name": "model.layers.7.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.23978,
+    0.52464,
+    0.23558
+   ],
+   "H_bits_per_trit": 1.4736
+  },
+  {
+   "name": "model.layers.7.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.28051,
+    0.43675,
+    0.28274
+   ],
+   "H_bits_per_trit": 1.5517
+  },
+  {
+   "name": "model.layers.8.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.29526,
+    0.41031,
+    0.29442
+   ],
+   "H_bits_per_trit": 1.5664
+  },
+  {
+   "name": "model.layers.8.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.30308,
+    0.39069,
+    0.30623
+   ],
+   "H_bits_per_trit": 1.5745
+  },
+  {
+   "name": "model.layers.8.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29858,
+    0.40364,
+    0.29778
+   ],
+   "H_bits_per_trit": 1.5694
+  },
+  {
+   "name": "model.layers.8.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.2602,
+    0.47998,
+    0.25983
+   ],
+   "H_bits_per_trit": 1.5189
+  },
+  {
+   "name": "model.layers.8.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.32146,
+    0.356,
+    0.32255
+   ],
+   "H_bits_per_trit": 1.5833
+  },
+  {
+   "name": "model.layers.8.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.28258,
+    0.43659,
+    0.28083
+   ],
+   "H_bits_per_trit": 1.5518
+  },
+  {
+   "name": "model.layers.8.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.3339,
+    0.33136,
+    0.33474
+   ],
+   "H_bits_per_trit": 1.5849
+  },
+  {
+   "name": "model.layers.9.mlp.down_proj.weight",
+   "shape": [
+    512,
+    1280
+   ],
+   "p": [
+    0.30278,
+    0.39426,
+    0.30297
+   ],
+   "H_bits_per_trit": 1.5732
+  },
+  {
+   "name": "model.layers.9.mlp.gate_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.2957,
+    0.40227,
+    0.30203
+   ],
+   "H_bits_per_trit": 1.5699
+  },
+  {
+   "name": "model.layers.9.mlp.up_proj.weight",
+   "shape": [
+    1280,
+    512
+   ],
+   "p": [
+    0.29351,
+    0.41206,
+    0.29443
+   ],
+   "H_bits_per_trit": 1.5655
+  },
+  {
+   "name": "model.layers.9.self_attn.k_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.20305,
+    0.59494,
+    0.20201
+   ],
+   "H_bits_per_trit": 1.3789
+  },
+  {
+   "name": "model.layers.9.self_attn.o_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.30768,
+    0.38442,
+    0.3079
+   ],
+   "H_bits_per_trit": 1.5767
+  },
+  {
+   "name": "model.layers.9.self_attn.q_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.21851,
+    0.56221,
+    0.21928
+   ],
+   "H_bits_per_trit": 1.4266
+  },
+  {
+   "name": "model.layers.9.self_attn.v_proj.weight",
+   "shape": [
+    512,
+    512
+   ],
+   "p": [
+    0.29618,
+    0.40739,
+    0.29643
+   ],
+   "H_bits_per_trit": 1.5677
+  }
+ ]
+}

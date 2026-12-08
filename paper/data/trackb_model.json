@@ -1,0 +1,437 @@
+{
+ "baseline": "O4+O2 (opt/flash-ebh 10fe28e), fit throughput_fit_o2.json",
+ "fit": {
+  "a": -0.9999999999999969,
+  "b": 20.657894736842103,
+  "c": -120.21052631578968
+ },
+ "rows": [
+  {
+   "item": 0,
+   "label": "baseline O4+O2, 50 MHz, SCK 25 MHz",
+   "seconds": 5.204,
+   "chip_s": 4.104,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 0.0,
+   "basis": "CALCULATED",
+   "note": "own RTL fit"
+  },
+  {
+   "item": 1,
+   "label": "clock 60 MHz, SCK 30.0 MHz (2x2, no RTL)",
+   "seconds": 4.337,
+   "chip_s": 3.42,
+   "host_s": 0.819,
+   "setup_s": 0.098,
+   "gain_pct": 16.7,
+   "basis": "ESTIMATE",
+   "note": "all clocks scale; host SPI stays f_clk/16; sample point must fit the pad round trip"
+  },
+  {
+   "item": 1,
+   "label": "clock 66 MHz, SCK 33.0 MHz (2x2, no RTL)",
+   "seconds": 3.943,
+   "chip_s": 3.109,
+   "host_s": 0.745,
+   "setup_s": 0.089,
+   "gain_pct": 24.2,
+   "basis": "ESTIMATE",
+   "note": "all clocks scale; host SPI stays f_clk/16; sample point must fit the pad round trip"
+  },
+  {
+   "item": 5,
+   "label": "R = 8 (3x2), m = 2",
+   "seconds": 3.258,
+   "chip_s": 2.439,
+   "host_s": 0.701,
+   "setup_s": 0.118,
+   "gain_pct": 37.4,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to R = 8 and m > 2"
+  },
+  {
+   "item": 5,
+   "label": "R = 8 (3x2), m = 3",
+   "seconds": 2.864,
+   "chip_s": 2.045,
+   "host_s": 0.701,
+   "setup_s": 0.118,
+   "gain_pct": 45.0,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to R = 8 and m > 2"
+  },
+  {
+   "item": 5,
+   "label": "R = 8 (3x2), m = 4",
+   "seconds": 2.656,
+   "chip_s": 1.837,
+   "host_s": 0.701,
+   "setup_s": 0.118,
+   "gain_pct": 49.0,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to R = 8 and m > 2"
+  },
+  {
+   "item": 5,
+   "label": "R = 8 (3x2), m = 7",
+   "seconds": 2.402,
+   "chip_s": 1.583,
+   "host_s": 0.701,
+   "setup_s": 0.118,
+   "gain_pct": 53.9,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to R = 8 and m > 2"
+  },
+  {
+   "item": 5,
+   "label": "R = 4, m = 3 (needs 3x2 area)",
+   "seconds": 4.416,
+   "chip_s": 3.316,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 15.1,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to m > 2 (m = 3 RTL: model 3.8 % low)"
+  },
+  {
+   "item": 5,
+   "label": "R = 4, m = 4 (needs 3x2 area)",
+   "seconds": 4.0,
+   "chip_s": 2.899,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 23.1,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to m > 2 (m = 3 RTL: model 3.8 % low)"
+  },
+  {
+   "item": 5,
+   "label": "R = 4, m = 7 (needs 3x2 area)",
+   "seconds": 3.491,
+   "chip_s": 2.39,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 32.9,
+   "basis": "ESTIMATE",
+   "note": "fit extrapolated to m > 2 (m = 3 RTL: model 3.8 % low)"
+  },
+  {
+   "item": 6,
+   "label": "DTR weight reads (EDh), flash and RAM /2",
+   "seconds": 4.816,
+   "chip_s": 3.716,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 7.4,
+   "basis": "ESTIMATE",
+   "note": "PSRAM unchanged (SDR); /2 needs a 1-clk data window through the pads"
+  },
+  {
+   "item": 6,
+   "label": "DTR weight reads (EDh), flash and RAM /4",
+   "seconds": 8.078,
+   "chip_s": 6.977,
+   "host_s": 0.983,
+   "setup_s": 0.118,
+   "gain_pct": -55.2,
+   "basis": "ESTIMATE",
+   "note": "PSRAM unchanged (SDR); /2 needs a 1-clk data window through the pads"
+  },
+  {
+   "item": 6,
+   "label": "DTR weight reads (EDh) at /4, PSRAM /2 (split divider)",
+   "seconds": 6.181,
+   "chip_s": 5.08,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": -18.8,
+   "basis": "ESTIMATE",
+   "note": "flash at /4 DTR = same byte rate as SDR /2; only the header changes"
+  },
+  {
+   "item": 7,
+   "label": "whole vector on chip (K <= 512; down_proj via PSRAM)",
+   "seconds": 2.629,
+   "chip_s": 1.529,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 49.5,
+   "basis": "ESTIMATE",
+   "note": "flash streams without pauses; 2 clk per chunk overhead; K = 1280 does not fit 6x2 (area)"
+  },
+  {
+   "item": 8,
+   "label": "batch B = 2 (prefill only)",
+   "seconds": 3.386,
+   "chip_s": 2.536,
+   "host_s": 0.732,
+   "setup_s": 0.117,
+   "gain_pct": 34.9,
+   "basis": "ESTIMATE",
+   "note": "weights and re-opens shared by B tokens; B accumulator sets"
+  },
+  {
+   "item": 8,
+   "label": "batch B = 4 (prefill only)",
+   "seconds": 2.476,
+   "chip_s": 1.753,
+   "host_s": 0.607,
+   "setup_s": 0.117,
+   "gain_pct": 52.4,
+   "basis": "ESTIMATE",
+   "note": "weights and re-opens shared by B tokens; B accumulator sets"
+  },
+  {
+   "item": 9,
+   "label": "host port 4x faster (nibble strobe)",
+   "seconds": 4.385,
+   "chip_s": 4.104,
+   "host_s": 0.246,
+   "setup_s": 0.035,
+   "gain_pct": 15.7,
+   "basis": "ESTIMATE",
+   "note": "host traffic scaled"
+  },
+  {
+   "item": 9,
+   "label": "host port 8x faster (nibble strobe)",
+   "seconds": 4.262,
+   "chip_s": 4.104,
+   "host_s": 0.123,
+   "setup_s": 0.035,
+   "gain_pct": 18.1,
+   "basis": "ESTIMATE",
+   "note": "host traffic scaled"
+  },
+  {
+   "item": 9,
+   "label": "host input nibble port 8x, readback stays SPI",
+   "seconds": 4.692,
+   "chip_s": 4.104,
+   "host_s": 0.553,
+   "setup_s": 0.035,
+   "gain_pct": 9.8,
+   "basis": "ESTIMATE",
+   "note": "no free uo pins: readback on MISO unless uo[7:4] are muxed behind a mode bit"
+  },
+  {
+   "item": 10,
+   "label": "QPI PSRAM header (14 SCK)",
+   "seconds": 4.911,
+   "chip_s": 3.811,
+   "host_s": 0.983,
+   "setup_s": 0.117,
+   "gain_pct": 5.6,
+   "basis": "CALCULATED",
+   "note": "after the cross-mode reset question is answered"
+  },
+  {
+   "item": 10,
+   "label": "RAM B ping-pong: activation writes hidden",
+   "seconds": 5.088,
+   "chip_s": 4.104,
+   "host_s": 0.983,
+   "setup_s": 0.001,
+   "gain_pct": 2.2,
+   "basis": "ESTIMATE",
+   "note": "AWRITE overlapped"
+  },
+  {
+   "item": 16,
+   "label": "66 MHz + 8x host port",
+   "seconds": 3.229,
+   "chip_s": 3.109,
+   "host_s": 0.093,
+   "setup_s": 0.027,
+   "gain_pct": 38.0,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  },
+  {
+   "item": 16,
+   "label": "66 MHz + 8x host port + R = 8, m = 4 (3x2)",
+   "seconds": 1.485,
+   "chip_s": 1.392,
+   "host_s": 0.066,
+   "setup_s": 0.027,
+   "gain_pct": 71.5,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  },
+  {
+   "item": 16,
+   "label": "66 MHz + 8x host port + on-chip vector (K <= 512)",
+   "seconds": 1.27,
+   "chip_s": 1.158,
+   "host_s": 0.093,
+   "setup_s": 0.019,
+   "gain_pct": 75.6,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  },
+  {
+   "item": 16,
+   "label": "60 MHz + R = 8, m = 3 (3x2)",
+   "seconds": 2.387,
+   "chip_s": 1.705,
+   "host_s": 0.584,
+   "setup_s": 0.098,
+   "gain_pct": 54.1,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  },
+  {
+   "item": 16,
+   "label": "60 MHz + R = 8, m = 3 + input nibble port 8x (3x2)",
+   "seconds": 2.141,
+   "chip_s": 1.705,
+   "host_s": 0.407,
+   "setup_s": 0.03,
+   "gain_pct": 58.9,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  },
+  {
+   "item": 16,
+   "label": "60 MHz + R = 8, m = 3 + nibble port 8x both ways (3x2)",
+   "seconds": 1.807,
+   "chip_s": 1.705,
+   "host_s": 0.073,
+   "setup_s": 0.03,
+   "gain_pct": 65.3,
+   "basis": "ESTIMATE",
+   "note": "combination"
+  }
+ ],
+ "pad_budget": [
+  {
+   "f_clk_MHz": 50.0,
+   "sck_MHz": 25.0,
+   "ddr": false,
+   "data_window_ns": 35.5,
+   "sample_points": [
+    {
+     "k_clk": 2.0,
+     "t_ns": 40.0,
+     "setup_margin_ns": 13.2,
+     "needs_rt_min_ns": 0.0
+    },
+    {
+     "k_clk": 3.0,
+     "t_ns": 60.0,
+     "setup_margin_ns": 33.2,
+     "needs_rt_min_ns": 18.5
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 60.0,
+   "sck_MHz": 30.0,
+   "ddr": false,
+   "data_window_ns": 28.83,
+   "sample_points": [
+    {
+     "k_clk": 2.0,
+     "t_ns": 33.33,
+     "setup_margin_ns": 6.53,
+     "needs_rt_min_ns": 0.0
+    },
+    {
+     "k_clk": 3.0,
+     "t_ns": 50.0,
+     "setup_margin_ns": 23.2,
+     "needs_rt_min_ns": 15.17
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 66.0,
+   "sck_MHz": 33.0,
+   "ddr": false,
+   "data_window_ns": 25.8,
+   "sample_points": [
+    {
+     "k_clk": 2.0,
+     "t_ns": 30.3,
+     "setup_margin_ns": 3.5,
+     "needs_rt_min_ns": 0.0
+    },
+    {
+     "k_clk": 3.0,
+     "t_ns": 45.45,
+     "setup_margin_ns": 18.65,
+     "needs_rt_min_ns": 13.65
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 66.0,
+   "sck_MHz": 33.0,
+   "ddr": false,
+   "data_window_ns": 25.8,
+   "sample_points": [
+    {
+     "k_clk": 3.0,
+     "t_ns": 45.45,
+     "setup_margin_ns": 14.65,
+     "needs_rt_min_ns": 13.65
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 50.0,
+   "sck_MHz": 25.0,
+   "ddr": true,
+   "data_window_ns": 15.5,
+   "sample_points": [
+    {
+     "k_clk": 2.0,
+     "t_ns": 40.0,
+     "setup_margin_ns": 13.2,
+     "needs_rt_min_ns": 18.5
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 50.0,
+   "sck_MHz": 25.0,
+   "ddr": true,
+   "data_window_ns": 15.5,
+   "sample_points": [
+    {
+     "k_clk": 1.5,
+     "t_ns": 30.0,
+     "setup_margin_ns": 3.2,
+     "needs_rt_min_ns": 8.5
+    },
+    {
+     "k_clk": 2.0,
+     "t_ns": 40.0,
+     "setup_margin_ns": 13.2,
+     "needs_rt_min_ns": 18.5
+    }
+   ]
+  },
+  {
+   "f_clk_MHz": 50.0,
+   "sck_MHz": 12.5,
+   "ddr": true,
+   "data_window_ns": 35.5,
+   "sample_points": [
+    {
+     "k_clk": 2.0,
+     "t_ns": 40.0,
+     "setup_margin_ns": 13.2,
+     "needs_rt_min_ns": 0.0
+    },
+    {
+     "k_clk": 3.0,
+     "t_ns": 60.0,
+     "setup_margin_ns": 33.2,
+     "needs_rt_min_ns": 18.5
+    }
+   ]
+  }
+ ]
+}

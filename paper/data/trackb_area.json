@@ -1,0 +1,107 @@
+{
+ "base": "10fe28e",
+ "yosys_um2": {
+  "R4": 36696.4,
+  "R8": 54383.4,
+  "vbuf512": 86152.6,
+  "vbuf1280": 212117.2
+ },
+ "m_deltas_um2": {
+  "m3": 2591.235200000003,
+  "m4": 4800.854400000004,
+  "m7": 11429.712000000007
+ },
+ "ratio_signoff_over_yosys": 1.4875,
+ "core_um2": {
+  "2x2": 72564.6,
+  "3x2": 110874.0,
+  "4x2": 147832.0,
+  "6x2": 221748.0
+ },
+ "rows": [
+  {
+   "variant": "baseline O4+O2 (R = 4, m = 2)",
+   "tiles": "2x2",
+   "est_stdcell_um2": 54585,
+   "est_util_pct": 75.2
+  },
+  {
+   "variant": "R = 4, m = 3",
+   "tiles": "2x2",
+   "est_stdcell_um2": 58439,
+   "est_util_pct": 80.5
+  },
+  {
+   "variant": "R = 4, m = 4",
+   "tiles": "2x2",
+   "est_stdcell_um2": 61726,
+   "est_util_pct": 85.1
+  },
+  {
+   "variant": "R = 4, m = 3",
+   "tiles": "3x2",
+   "est_stdcell_um2": 58439,
+   "est_util_pct": 52.7
+  },
+  {
+   "variant": "R = 4, m = 4",
+   "tiles": "3x2",
+   "est_stdcell_um2": 61726,
+   "est_util_pct": 55.7
+  },
+  {
+   "variant": "R = 4, m = 7",
+   "tiles": "3x2",
+   "est_stdcell_um2": 71586,
+   "est_util_pct": 64.6
+  },
+  {
+   "variant": "R = 8, m = 2",
+   "tiles": "3x2",
+   "est_stdcell_um2": 80894,
+   "est_util_pct": 73.0
+  },
+  {
+   "variant": "R = 8, m = 3",
+   "tiles": "3x2",
+   "est_stdcell_um2": 84748,
+   "est_util_pct": 76.4
+  },
+  {
+   "variant": "R = 8, m = 4",
+   "tiles": "3x2",
+   "est_stdcell_um2": 88035,
+   "est_util_pct": 79.4
+  },
+  {
+   "variant": "R = 8, m = 7",
+   "tiles": "3x2",
+   "est_stdcell_um2": 97895,
+   "est_util_pct": 88.3
+  },
+  {
+   "variant": "R = 8, m = 7",
+   "tiles": "4x2",
+   "est_stdcell_um2": 97895,
+   "est_util_pct": 66.2
+  },
+  {
+   "variant": "R = 4 + K = 512 latch buffer",
+   "tiles": "6x2",
+   "est_stdcell_um2": 162276,
+   "est_util_pct": 73.2
+  },
+  {
+   "variant": "R = 4 + K = 512 latch buffer (buffer x 1.487)",
+   "tiles": "6x2",
+   "est_stdcell_um2": 182734,
+   "est_util_pct": 82.4
+  },
+  {
+   "variant": "R = 4 + K = 1280 latch buffer",
+   "tiles": "6x2",
+   "est_stdcell_um2": 319731,
+   "est_util_pct": 144.2
+  }
+ ]
+}
