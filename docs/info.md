@@ -99,7 +99,7 @@ before the first SCK edge, and high ≥ 8 clk between frames.
 | 0x90 | FCFG | in: one byte, bits 1:0 SCK divider (0 = /2 … 3 = /16), bits 3:2 sample delay − 1, bit 4 flash read command (0 = 6Bh, the reset value; 1 = EBh) |
 | 0x91 | FSTART | in: two bytes, flash address bits 23:16 then 15:8; opens the stream and loads the first chunk |
 | 0x92 | FSTOP | close the stream (flash /CS high) |
-| 0x93 | FSTAT | out: fetch status, then config (`{0000, samp, div}`, reset 0x05) |
+| 0x93 | FSTAT | out: fetch status, then config (`{000, ebh, samp, div}`, reset 0x05) |
 | 0xA0 | AWRITE | in: RAM address bits 23:16, 15:8, 7:0, then data bytes; each byte is written to RAM A at the next address |
 | 0xA1 | ARUN | in: RAM address (3 bytes), chunk count n (2 bytes, MSB first); runs n LOAD_FC chunks with activations from RAM A; poll ASTAT until BUSY = 0 |
 | 0xA2 | AINIT | reset RAM A (66h, 99h); clears the RAM flags |
