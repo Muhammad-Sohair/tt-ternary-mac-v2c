@@ -113,7 +113,8 @@ module tt_um_msohair_tmac2c #(
   // (it can only move mid-command in the OVERRUN error case).
   reg  [23:0]     m_ptr;
   wire            x_adv;     // the RAM path moves to the next ARUN visit (+10)
-  wire [23:0]     m_next = m_ptr + (x_adv ? 24'd10 : 24'd1);   // one adder for both
+  wire [2:0]      x_vis_w;   // O5: chunks in the current ARUN visit
+  wire [23:0]     m_next = m_ptr + (x_adv ? {19'd0, x_vis_w, 2'b00} + {21'd0, x_vis_w} : 24'd1);  // +5 x_vis or +1
   reg  [15:0]     ar_n;      // ARUN chunks still to compute (counted down by the RAM path)
   wire            x_busy;    // a RAM operation is in progress
   wire            x_dec;     // the RAM path computed one ARUN chunk
@@ -295,7 +296,13 @@ module tt_um_msohair_tmac2c #(
   // the flash paused; the next flash request (LOAD_FC or ARUN) resumes it at
   // the next byte.
   //
-  // ARUN, one RAM visit per two chunks (m = 2), with no activation buffer:
+  // O5 (opt/m4): one RAM visit per up to M chunks (M = 4 at /2 and /4; 2 at /8, where a 20-byte
+  // burst would break tCEM, v2c_02 sec. 3). Bytes 0..9 of a burst go to the array as below; bytes
+  // 10..5M-1 (chunks c+2..c+M-1) go to an activation buffer, copied into the array (X_LOADB, 5 clk,
+  // while the flash fetches that chunk's weights) after each compute. With M_eff = 2 every visit
+  // is exactly C's.
+  //
+  // C: ARUN, one RAM visit per two chunks (m = 2), with no activation buffer:
   // the visit starts with chunk c's weights already in the array. The RAM
   // burst's bytes go straight into the array's activation registers; after
   // byte 4 chunk c is computed (W and a are sampled in that cycle), and bytes
@@ -304,18 +311,28 @@ module tt_um_msohair_tmac2c #(
   // it is in, together with the request for chunk c+2, exactly as LOAD_FC.
   localparam [3:0] X_IDLE = 4'd0, X_ACQ = 4'd1, X_GO = 4'd2, X_WAITR = 4'd3,
                    X_RCHK = 4'd4, X_RGO = 4'd5, X_BURST = 4'd6, X_NEXT = 4'd7,
-                   X_WAITW = 4'd8, X_FIRE = 4'd9;
+                   X_WAITW = 4'd8, X_FIRE = 4'd9, X_LOADB = 4'd10;
+  localparam integer M  = 4;               // O5: chunks per RAM visit at /2 and /4
+  localparam integer XB = 5 * (M - 2);     // buffered activation bytes
+  localparam [2:0]   M_VIS = M;
   localparam [1:0] XK_INIT = 2'd0, XK_WRITE = 2'd1;
 
   reg  [3:0]  x_state;
   reg  [1:0]  x_kind;
   reg         x_init, x_err_div, x_err_stream, x_overrun, x_noinit, x_abort, x_blocked;
   reg  [7:0]  x_wdata;
-  reg         x_two;                       // this visit holds two chunks
+  reg  [2:0]  x_vis;                       // chunks in this visit (1..M)
+  reg  [2:0]  x_left;                      // chunks of this visit not yet computed after the first
+  reg  [1:0]  x_bj;                        // buffered chunk to load next (0 = chunk c+2)
+  reg  [2:0]  x_lb;                        // byte being copied in X_LOADB
+  wire [2:0]  x_meff  = (f_div == 2'd2) ? 3'd2 : M_VIS;   // /8: 10-byte bursts (tCEM)
+  wire [2:0]  x_vis_n = (ar_n < {13'd0, x_meff}) ? ar_n[2:0] : x_meff;
+  assign x_vis_w = x_vis;
   reg         x_cmp1;                      // compute the visit's first chunk (cycle after byte 4)
 
   wire        r_busy, r_rd_we, r_sck, r_csn;
-  wire [3:0]  r_rd_idx, r_io_out, r_io_oe;
+  wire [4:0]  r_rd_idx;
+  wire [3:0]  r_io_out, r_io_oe;
   wire [7:0]  r_rd_byte;
   // FSTOP or BIST ends an ARUN between RAM commands: the RAM command in flight
   // always completes (a /CE cut mid-instruction or mid-write would leave the
@@ -328,15 +345,15 @@ module tt_um_msohair_tmac2c #(
   assign x_pause = (x_state == X_ACQ || x_state == X_RCHK) && !f_busy && f_open;
   assign x_next  = (x_state == X_NEXT) | x_fire;
   assign x_dec   = x_cmp1 | x_fire;
-  assign x_adv   = x_fire && (ar_n != 16'd1);
+  assign x_adv   = x_fire && (ar_n != 16'd1) && (x_left == 3'd1);   // last chunk of a visit
 
-  psram_ctl u_ram (
+  psram_ctl #(.NB_W(5)) u_ram (
       .clk(clk), .rst(rst), .abort(1'b0),
       .div(f_div), .samp(f_samp),
       .do_reset(x_state == X_GO && x_kind == XK_INIT),
       .do_write(x_state == X_GO && x_kind == XK_WRITE),
       .do_read (x_state == X_RGO),
-      .addr(m_ptr), .wdata(x_wdata), .nbytes(x_two ? 4'd10 : 4'd5),
+      .addr(m_ptr), .wdata(x_wdata), .nbytes({x_vis, 2'b00} + {2'b00, x_vis}),
       .busy(r_busy), .rd_we(r_rd_we), .rd_idx(r_rd_idx), .rd_byte(r_rd_byte),
       .sck(r_sck), .csn(r_csn), .io_out(r_io_out), .io_oe(r_io_oe),
       .io_in({uio_in[5], uio_in[4], uio_in[2], uio_in[1]})
@@ -347,9 +364,9 @@ module tt_um_msohair_tmac2c #(
       x_state <= X_IDLE; x_kind <= XK_INIT;
       x_init <= 1'b0; x_err_div <= 1'b0; x_err_stream <= 1'b0; x_overrun <= 1'b0;
       x_noinit <= 1'b0; x_abort <= 1'b0; x_blocked <= 1'b0;
-      x_wdata <= 8'd0; x_two <= 1'b0; x_cmp1 <= 1'b0;
+      x_wdata <= 8'd0; x_vis <= 3'd0; x_left <= 3'd0; x_bj <= 2'd0; x_lb <= 3'd0; x_cmp1 <= 1'b0;
     end else begin
-      x_cmp1 <= (x_state == X_BURST) && r_rd_we && (r_rd_idx == 4'd4) && !x_abort_now;
+      x_cmp1 <= (x_state == X_BURST) && r_rd_we && (r_rd_idx == 5'd4) && !x_abort_now;
       if (a_blocked) x_blocked <= 1'b1;
       if (x_abort_now) begin
         x_state <= X_IDLE;
@@ -380,15 +397,23 @@ module tt_um_msohair_tmac2c #(
         end
         X_RCHK: if (!f_busy) begin
           if (!f_ready) begin x_err_stream <= 1'b1; x_state <= X_IDLE; end
-          else if (!f_open) begin x_two <= (ar_n != 16'd1); x_state <= X_RGO; end
+          else if (!f_open) begin
+            x_vis <= x_vis_n; x_left <= x_vis_n - 3'd1; x_bj <= 2'd0; x_state <= X_RGO;
+          end
         end
         X_RGO:   x_state <= X_BURST;
         X_BURST: if (!r_busy) x_state <= X_NEXT;
-        X_NEXT:  x_state <= x_two ? X_WAITW : X_IDLE;   // resume the flash: chunk c+1 (or the prefetch)
+        X_NEXT:  x_state <= (x_left != 3'd0) ? X_WAITW : X_IDLE;   // resume the flash: chunk c+1 (or the prefetch)
         X_WAITW: x_state <= X_FIRE;
         X_FIRE:  if (x_fire) begin
+          x_left <= x_left - 3'd1;
           if (ar_n == 16'd1) x_state <= X_IDLE;     // done; the prefetch runs on, as after LOAD_FC
-          else x_state <= X_RCHK;           // m_ptr += 10 (x_adv)
+          else if (x_left == 3'd1) x_state <= X_RCHK;   // visit done: m_ptr += 5 x_vis (x_adv)
+          else begin x_state <= X_LOADB; x_lb <= 3'd0; end   // copy the next buffered chunk
+        end
+        X_LOADB: begin                    // the flash fetches this chunk's weights meanwhile
+          x_lb <= x_lb + 3'd1;
+          if (x_lb == 3'd4) begin x_state <= X_FIRE; x_bj <= x_bj + 2'd1; end
         end
         default: x_state <= X_IDLE;
       endcase
@@ -397,8 +422,23 @@ module tt_um_msohair_tmac2c #(
   end
 
   // activations from the RAM burst go straight into the array: byte i -> a[i mod 5]
-  wire           x_a_we   = (x_state == X_BURST) && r_rd_we;
-  wire [3:0]     x_a_idx  = (r_rd_idx >= 4'd5) ? r_rd_idx - 4'd5 : r_rd_idx;
+  wire           x_a_we   = (x_state == X_BURST) && r_rd_we && (r_rd_idx < 5'd10);
+  wire [4:0]     x_a_idx  = (r_rd_idx >= 5'd5) ? r_rd_idx - 5'd5 : r_rd_idx;
+  // O5 activation buffer: burst bytes 10.. (chunks c+2..), asynchronous reset (no power-on X: the
+  // post-reset scan reads every named net)
+  reg  [7:0]     x_buf [0:XB-1];
+  wire           x_buf_we = (x_state == X_BURST) && r_rd_we && (r_rd_idx >= 5'd10);
+  wire [4:0]     x_buf_wi = r_rd_idx - 5'd10;
+  wire           x_lb_we  = (x_state == X_LOADB);
+  wire [7:0]     x_buf_rd = x_buf[{x_bj, 2'b00} + {1'b0, x_bj} + {2'b00, x_lb}];
+  integer        xbi;
+  always @(posedge clk or posedge rst) begin
+    if (rst) begin
+      for (xbi = 0; xbi < XB; xbi = xbi + 1) x_buf[xbi] <= 8'd0;
+    end else if (x_buf_we) begin
+      x_buf[x_buf_wi] <= r_rd_byte;
+    end
+  end
 
   wire c_w_we = bist_busy ? b_w_we : (f_we | s_w_we);
 
@@ -407,9 +447,9 @@ module tt_um_msohair_tmac2c #(
       .w_we   (c_w_we),
       .w_addr (bist_busy ? b_w_addr : f_we ? f_waddr : s_w_addr),
       .w_byte (bist_busy ? b_data   : f_we ? f_wbyte : s_data),
-      .a_we   (bist_busy ? b_a_we   : (s_a_we | x_a_we)),
-      .a_addr (bist_busy ? b_a_addr : x_a_we ? x_a_idx[AA_W-1:0] : s_a_addr),
-      .a_byte (bist_busy ? b_data   : x_a_we ? r_rd_byte : s_data),
+      .a_we   (bist_busy ? b_a_we   : (s_a_we | x_a_we | x_lb_we)),
+      .a_addr (bist_busy ? b_a_addr : x_a_we ? x_a_idx[AA_W-1:0] : x_lb_we ? x_lb[AA_W-1:0] : s_a_addr),
+      .a_byte (bist_busy ? b_data   : x_a_we ? r_rd_byte : x_lb_we ? x_buf_rd : s_data),
       .compute(bist_busy ? b_cmp    : (s_cmp | fc_fire | x_cmp1 | x_fire)),
       .clear  (bist_busy ? b_clr    : s_clr),
       .acc_rst(s_acc_rst | bist_go | bist_pin_go),

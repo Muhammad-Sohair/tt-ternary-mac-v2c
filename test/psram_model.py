@@ -61,6 +61,7 @@ class Psram:
         self.t, self.name, self.strict = timing, name, strict
         self.mem = {}
         self.errors, self.log = [], []
+        self.read_bytes = []                  # O5: bytes delivered by each quad read burst
         self.reset_done = powered_up_reset_done   # APS6404L: reset 66h+99h required after power-up
         self._rst_enable = False
         self.t_last_edge = None
@@ -218,6 +219,8 @@ class Psram:
         self.addr = nxt % self.t.size_bytes
 
     def _end(self):
+        if self.phase == "rdata" and (self.qpi or self.cmd == 0xEB):
+            self.read_bytes.append(self.nib_i // 2)
         self._rst_enable = (self.cmd == 0x66 and self.phase == "done")
         if self.phase in ("cmd", "addr") and self.bits:
             self._err(f"{self.name}: /CS rose mid-{self.phase} after {self.bits} bits")

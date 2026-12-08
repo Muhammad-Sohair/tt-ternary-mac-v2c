@@ -26,7 +26,9 @@
 
 `default_nettype none
 
-module psram_ctl (
+module psram_ctl #(
+    parameter NB_W = 4                     // O5: read-length width (4: up to 15 bytes, 5: up to 31)
+) (
     input  wire        clk,
     input  wire        rst,
     input  wire        abort,
@@ -38,11 +40,11 @@ module psram_ctl (
     input  wire        do_read,
     input  wire [23:0] addr,
     input  wire [7:0]  wdata,
-    input  wire [3:0]  nbytes,             // read length, 1..15
+    input  wire [NB_W-1:0] nbytes,         // read length, 1 .. 2^NB_W - 1
 
     output wire        busy,
     output wire        rd_we,              // one cycle per received byte
-    output reg  [3:0]  rd_idx,
+    output reg  [NB_W-1:0] rd_idx,
     output wire [7:0]  rd_byte,
 
     output wire        sck,
@@ -69,7 +71,7 @@ module psram_ctl (
   reg [3:0]  oe_q;
   reg [2:0]  hcnt;
   reg [4:0]  cnt;                          // clocks left in the current phase
-  reg [4:0]  nib_out, nib_in;              // read nibbles still to launch / capture
+  reg [NB_W:0] nib_out, nib_in;            // read nibbles still to launch / capture
   reg        hi_half;
   reg [3:0]  hi_nib, in_q;
   reg [4:0]  evs;
@@ -78,8 +80,8 @@ module psram_ctl (
   wire       tick = (hcnt == 3'd0);
   wire       fall_now = tick && sck_q;
   wire       launch = fall_now && kind == K_READ &&
-                      ((state == S_DATA && nib_out != 5'd0) || (state == S_WAIT && cnt == 5'd1));
-  wire       grab = evs[samp + 3'd1] && (nib_in != 5'd0);
+                      ((state == S_DATA && nib_out != 0) || (state == S_WAIT && cnt == 5'd1));
+  wire       grab = evs[samp + 3'd1] && (nib_in != 0);
 
   // what the chip drives: instruction bit on IO0, then address / write nibbles
   wire [7:0] cmd = (kind == K_RST1) ? 8'h66 : (kind == K_RST2) ? 8'h99 :
@@ -116,24 +118,24 @@ module psram_ctl (
       oe_q   <= 4'b0000;
       hcnt   <= 3'd0;
       evs    <= 5'd0;
-      nib_in <= 5'd0;
-      nib_out<= 5'd0;
-      rd_idx <= 4'd0;
+      nib_in <= 0;
+      nib_out<= 0;
+      rd_idx <= 0;
       hi_half<= 1'b1;
       if (rst) begin kind <= K_RST1; cnt <= 5'd0; hi_nib <= 4'd0; end
     end else begin
       if (hcnt != 3'd0) hcnt <= hcnt - 3'd1;
 
       if (grab) begin
-        nib_in  <= nib_in - 5'd1;
+        nib_in  <= nib_in - 1'b1;
         hi_half <= ~hi_half;
         if (hi_half) hi_nib <= in_q;
-        else rd_idx <= rd_idx + 4'd1;
+        else rd_idx <= rd_idx + 1'b1;
       end
 
       case (state)
         S_IDLE: begin
-          rd_idx  <= 4'd0;
+          rd_idx  <= 0;
           hi_half <= 1'b1;
           if (do_reset)      start_cmd(K_RST1);
           else if (do_write) start_cmd(K_WRITE);
@@ -193,7 +195,7 @@ module psram_ctl (
             cnt <= cnt - 5'd1;
             if (cnt == 5'd1) begin         // this fall launched the first data nibble
               state   <= S_DATA;
-              nib_out <= nib_out - 5'd1;
+              nib_out <= nib_out - 1'b1;
             end
           end
         end
@@ -209,15 +211,15 @@ module psram_ctl (
                 cnt   <= 5'd1;
               end
             end
-          end else if (!sck_q && nib_out == 5'd0) begin
+          end else if (!sck_q && nib_out == 0) begin
             state <= S_DRAIN;              // every nibble launched; SCK stays low
           end else begin
             sck_q <= ~sck_q;
             hcnt  <= half;
-            if (sck_q) nib_out <= nib_out - 5'd1;
+            if (sck_q) nib_out <= nib_out - 1'b1;
           end
         end
-        S_DRAIN: if (nib_in == 5'd0) begin
+        S_DRAIN: if (nib_in == 0) begin
           state <= S_END;
           cnt   <= 5'd1;
         end

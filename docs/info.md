@@ -57,7 +57,8 @@ this always holds. If an activation arrives while a compute is still waiting for
 The QSPI Pmod also carries two APS6404L-3SQR PSRAMs on the same SCK and IO0–IO3 lines as the flash
 (RAM A /CE = `uio[6]`, RAM B /CE = `uio[7]`; RAM B is never selected). The host writes an activation vector
 once with AWRITE; ARUN then runs n chunks exactly like LOAD_FC, except that the chip reads each chunk's
-5 activations from RAM A itself (two chunks, 10 bytes, per RAM visit). Only one device is selected at a
+5 activations from RAM A itself (up to four chunks, 20 bytes, per RAM visit at SCK /2 and /4; two chunks,
+10 bytes, at /8, so every burst stays inside the RAM's 8 µs tCEM). Only one device is selected at a
 time: before each RAM command the chip pauses the flash stream (/CS high, the loaded weight chunk is kept)
 and afterwards resumes it at the exact next byte, so ARUN, LOAD_FC and AWRITE can be mixed on one stream.
 

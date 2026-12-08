@@ -687,3 +687,44 @@ async def test_c_ebh_resume_switch_and_reset(dut):
     await xfer(dut, [OP_FSTART, 0x02, 0x10]); m.fstart(0x0210); await wait_ready(dut)
     check_opens(bus, 0x6B, "after reset", first)
     bus.check("EBh resume/switch/reset")
+
+
+# ---------------- O5: m = 4 chunks per RAM visit (opt/m4) ----------------
+M_VISIT = 4                                 # src/tt_um_msohair_tmac2c.v localparam M
+
+
+@cocotb.test()
+async def test_c_m4_visits_and_div8_split(dut):
+    """O5: ARUN reads up to 4 chunks (20 bytes) per RAM visit at /2 and /4, and only 2 (10 bytes) at /8,
+    where a 20-byte burst would exceed tCEM (v2c_02 sec. 3). For chunk counts 1..9 and 13 (full and partial
+    last visits), at every divider and with 6Bh and EBh: y = W x exact, the number of RAM reads equals
+    ceil(n / m_eff), and the longest /CE-low stays inside tCEM (the RAM model asserts tCEM on every burst)."""
+    await start(dut)
+    bus = PmodBus(dut, {})
+    m = TMAC2C()
+    rng = random.Random(91)
+    await ainit(dut, m)
+    worst = {}
+    for div in (0, 1, 2):
+        meff = 2 if div == 2 else M_VISIT
+        bus.max_ram_cs_low = 0.0
+        for i, chunks in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9, 13)):
+            await fcfg(dut, m, div, i % 2)
+            k = COLS * chunks - rng.randrange(0, COLS)          # partial last chunk too
+            W = rand_matrix(rng, 4, k)
+            x = [rng.randrange(-128, 128) for _ in range(k)]
+            reads0, nb0 = bus.ram.log.count(0xEB), len(bus.ram.read_bytes)
+            await matvec_c_on_chip(dut, m, bus, W, x, page=0x80 + 16 * div + i, base=rng.randrange(0, 1 << 20),
+                                   tag=f"m4 /{2 << div} n={chunks}")
+            reads = bus.ram.log.count(0xEB) - reads0
+            want = -(-chunks // meff)
+            assert reads == want, f"/{2 << div} n={chunks}: {reads} RAM reads, want {want} (m_eff {meff})"
+            sizes = bus.ram.read_bytes[nb0:]
+            want_sizes = [COLS * min(meff, chunks - v * meff) for v in range(want)]
+            assert sizes == want_sizes, f"/{2 << div} n={chunks}: burst bytes {sizes}, want {want_sizes}"
+        worst[div] = bus.max_ram_cs_low
+        assert worst[div] < APS6404L_3SQR_SN.t_cem_max_ns, (div, worst[div])
+    dut._log.info("longest RAM /CE low per divider (ns): " + ", ".join(f"/{2 << d}: {v:.0f}" for d, v in worst.items()))
+    assert worst[2] < 6400, f"/8 burst longer than 10 bytes: {worst[2]} ns"   # 10 B at /8 = 6,360 ns
+    assert worst[1] > 4000, f"/4 bursts not 20 bytes: {worst[1]} ns"          # 20 B at /4 ~ 4.77 us
+    bus.check("m4 visits")
