@@ -97,8 +97,10 @@ M = [
     # ---- O5: m = 4 chunks per RAM visit (opt/m4) ----
     ("O5: /8 not limited to 2 chunks per visit (20-byte bursts break tCEM)", TOP,
      "wire [2:0]  x_meff  = (f_div == 2'd2) ? 3'd2 : M_VIS;", "wire [2:0]  x_meff  = M_VIS;"),
-    ("O5: buffered chunk read from the wrong slot", TOP,
-     "x_buf[{x_bj, 2'b00} + {1'b0, x_bj} + {2'b00, x_lb}]", "x_buf[{x_bj, 2'b00} + {2'b00, x_lb}]"),
+    # m = 3 has one buffered chunk (x_bj is always 0), so a wrong-slot read is equivalent by construction;
+    # the write side is mutated instead
+    ("O5: buffer written one byte off", TOP,
+     "wire [4:0]     x_buf_wi = r_rd_idx - 5'd10;", "wire [4:0]     x_buf_wi = r_rd_idx - 5'd9;"),
     ("O5: RAM pointer advances 10 per visit", TOP,
      "(x_adv ? {19'd0, x_vis_w, 2'b00} + {21'd0, x_vis_w} : 24'd1)", "(x_adv ? 24'd10 : 24'd1)"),
     ("O5: visit size not limited by the chunks left", TOP,
