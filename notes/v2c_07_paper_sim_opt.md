@@ -726,3 +726,41 @@ smaller buffer (e.g. without reset, which would need the X-scan rule changed) �
   O5 next step (stop as explored, or something outside the brief such as 3x2); devkit flash
   continuous-read exit; which variant the paper presents as the design (C, or O4+O2).
 - Worktrees: ../wt-ebh (opt/flash-ebh), ../wt-nopf (opt/no-overfetch), ../wt-m4, ../wt-m3, ../wt-paper.
+
+## Owner's decisions, 8 Dec (third round) and work since
+
+Owner: paper prose to the private repo Muhammad-Sohair/isiea27-paper, never on a public branch; the paper
+presents **O4+O2** (opt/flash-ebh 10fe28e, run 47983872481), every claim from its own netlist and runs
+(rows explicitly about other variants excepted; m = 3, m = 4 only as explored); FPGA work cited as
+"Anonymous, <title>, <status>, 2026" (TODO until the owner sends it), weight format + requantisation
+contract described in the paper; devkit flash mode reset; model (not build) a chip-side reset on FSTART;
+clock gating as the main power fix in future work; both energy figures with labels; log m = 4; finish the
+draft numbers from O4+O2; run the checks; report the page count.
+
+- **Private repo**: `Muhammad-Sohair/isiea27-paper` returned 404 to the CLI (API and repo list; token has
+  `repo` scope and sees the owner's other private repos), so the paper is staged as a local git repo at
+  `../isiea27-paper` with origin set to that URL; not pushed yet. Public paper/draft: dd8a292 removes the
+  sources (only paper/data stays); the pushed history never had prose (skeleton + refs only). The local
+  prose commits sit on the unpushed branch `paper/draft-prose-local`.
+- **Devkit** (opt/flash-ebh e4640f3, host/test only): `fl_mode_reset()` (8 SCK, IO0 high, /CS low) each time
+  the RP2 takes the Pmod, citing W25Q128JV-DTR Rev C sec. 8.2.13 (p. 46); FFh is not an SPI-mode instruction
+  (QPI table only: Exit QPI, sec. 8.2.39). test_devkit 3/3, test_devkit_c 1/1; both assert FFh first.
+- **Chip-side reset on FSTART, modelled only** (`tools/fstart_reset_model.py`): 9 SCK per FSTART, 112 per
+  token: 40.3 µs/token at /2 (0.0008 %), 80.6 µs at /4, 161 µs at /8; area [ESTIMATE] 50–150 µm².
+- **Throughput model refitted on O4+O2's own EBh RTL runs** (/2, /4, /8, down_proj): a = −1.000,
+  b = 20.66, c = −120.2; max error 0.25 %, leave-one-out 0.88 %; **5.20 s/token at 25 MHz** (8.85 at 12.5,
+  16.16 at 6.25) (`paper/data/throughput_fit_o2.json`).
+- **MISTAKE found and fixed — SDF annotation of O4's adder cells.** Repeating v2c_06's SDF-vs-STA clock
+  latency check on O4+O2 showed `SDF WARNING: Cannot find u_core in scope` 144 times: O4's FA/HA cells have
+  escaped names with dots (`\u_core.g_csa.g_row[0].u_dot.u1.u_fa`); the SDF writes them correctly
+  (`u_core\.g_csa\...`, DIVIDER '.') but Icarus 12 treats the escaped dots as hierarchy and leaves those
+  cells without SDF delays. **Every O4 and O2 SDF run so far had these 144 warnings**; I checked only the
+  error count when I called them signed off (C's criterion counts warnings too, and C had 0). STA (all 9
+  corners) was never affected. Fix: `tools/sdf_flat_names.py` renames the escaped cell instances
+  consistently in the simulation copies of netlist and SDF; `regress.py` now applies it and marks any job
+  with SDF errors or warnings as an error. With it: 0 warnings, and the clock-insertion check on O4+O2
+  matches STA divided by the SDC derates (max_ss sim 1.583–1.682 ns vs STA 1.505/0.95 = 1.584 and
+  1.769/1.05 = 1.685, same flops _7265_/_6763_; min_ff 0.585–0.620 vs 0.587/0.621).
+  **O2's and O4's SDF suites are being rerun with full annotation** (runs/O2_sdf2*, runs/O4_sdf2*); until
+  they pass, O2's and O4's "signed off" stands on everything except the SDF-simulation item.
+  The power run for O4+O2 was re-dispatched with the fix (48004668229).
