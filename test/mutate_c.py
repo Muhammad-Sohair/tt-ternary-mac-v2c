@@ -75,6 +75,13 @@ M = [
      "            if (1'b0) x_noinit <= 1'b1;\n            else if (x_div_bad) x_err_div <= 1'b1;\n            else begin x_kind <= XK_WRITE;"),
     ("C: opcodes not blocked during a RAM operation", TOP,
      "  wire op_blocked = x_busy && (", "  wire op_blocked = 1'b0 && ("),
+    # ---- O4: the generated carry-save adder tree (src/tmac_dot_csa.v) ----
+    ("O4: sign-extension constant off by one", "src/tmac_dot_csa.v",
+     "assign dot = r0 + r1 + 11'd1408;", "assign dot = r0 + r1 + 11'd1407;"),
+    ("O4: a full adder's carry-in dropped", "src/tmac_dot_csa.v",
+     "tmac_fa u1 (.a(s0), .b(t1[0]), .ci(n[1]), .s(s1), .co(c1));", "tmac_fa u1 (.a(s0), .b(t1[0]), .ci(1'b0), .s(s1), .co(c1));"),
+    ("O4: a sign bit not inverted", "src/tmac_dot_csa.v",
+     "tmac_fa u17 (.a(~t0[7]), .b(~t1[7])", "tmac_fa u17 (.a(t0[7]), .b(~t1[7])"),
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))
