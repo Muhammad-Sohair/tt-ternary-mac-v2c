@@ -73,7 +73,7 @@ def main():
         name, rest = e.split("=", 1)
         d, repo, br, com, run, R, m, ro, hd, st = rest.split(":")
         hardened.append((name, d, repo, br, com, run, "2x2", int(R), int(m), int(ro), int(hd),
-                         None, st))
+                         "C as signed off (6Bh, SPI RAM, m=2, R=4)", st))   # cycle-identical to C (meter)
     for (v, d, repo, br, com, run, tiles, R, m, ro, hd, lab, st) in hardened:
         met = json.loads(subprocess.run([sys.executable, str(HERE / "flow_metrics.py"),
                                          str(Path(a.art) / d / "GDS_logs/runs/wokwi")],

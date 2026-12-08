@@ -463,3 +463,9 @@ What the freed area buys [ESTIMATE, owner's decision, O5 territory]: m = 2 needs
 (bytes go straight into the array); m = 3 needs 5 bytes and m = 4 10 bytes of buffer (~40/80 flops plus
 read muxes, roughly 1–2.5k um2 at the flow's ratios), i.e. ~76–78 % of 2x2 on top of O4. Modelled gain:
 m = 4 6.17 -> 4.46 s/token at 25 MHz; m = 4 + O2 3.97 s. Not attempted: brief §4 asks to ask first (O5).
+
+O4 reproducibility `[VERIFIED]`: re-run of 47943224066 (attempt 2, same commit): netlist md5 6bc6915e…
+identical; GDS identical with the 87 timestamp fields zeroed (9,561,444 bytes, md5 af46b1a7…).
+Three mutants added inside the generated tree (ebe86e9: constant 1408 -> 1407, an FA carry-in tied to 0,
+one sign bit not inverted): all caught, control survived (`runs/O4_mutants_csa.log`).
+**O4 status: signed off to the C standard (not fabricated).** Row added to paper/data/dse.csv.
