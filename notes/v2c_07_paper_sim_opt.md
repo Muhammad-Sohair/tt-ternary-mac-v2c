@@ -710,3 +710,19 @@ Area lesson: the activation buffer and its control cost more after place-and-rou
 estimate × 1.49 predicted (m = 3: +4.6k µm² vs +3.9k predicted); the 2x2 tile has no room for it on top
 of O4+O2. Options for the owner (not started): 3x2 tiles (B's experience: slew trouble at 3x2 too), or a
 smaller buffer (e.g. without reset, which would need the X-scan rule changed) — neither is in the brief.
+
+## Current state (8 Dec ~11:10) — read this first (supersedes the 8 Dec "after O4" state)
+
+- **Signed off to the C standard:** C (signoff-c), O4 (opt/csa-hafa), **O4+O2 (opt/flash-ebh 10fe28e, CI 47983872481)**.
+- Explored, not signed off: no-overfetch (1 fanout violation, +897 µm²); O5 m = 3 (81.5 % util, 16 slew
+  violations: owner's stop rule); O5 m = 4 (CI 47993278001 still in "Build GDS" after 50 min at 11:09;
+  result to be logged, expected worse than m = 3).
+- Corrections done: skew column (max over corners), energy labels + ARUN-window power (451.5 pJ/MAC),
+  whole-model chip = contract integers (100 %), parallel crash explained and fixed.
+- Phase 4: ../wt-paper (paper/draft): skeleton + refs (29 verified) pushed; intro, related work (+TT
+  table), architecture, verification, physical, results, limitations drafted and committed LOCALLY only
+  (public repo; owner to decide where the prose may live). Figures: block diagram, bus timeline (drafts).
+- Open owner decisions: where the paper prose may be pushed; the FPGA paper reference (third person);
+  O5 next step (stop as explored, or something outside the brief such as 3x2); devkit flash
+  continuous-read exit; which variant the paper presents as the design (C, or O4+O2).
+- Worktrees: ../wt-ebh (opt/flash-ebh), ../wt-nopf (opt/no-overfetch), ../wt-m4, ../wt-m3, ../wt-paper.
