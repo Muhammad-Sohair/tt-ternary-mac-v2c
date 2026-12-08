@@ -103,6 +103,14 @@ def run_job(j, a):
     export_tree(a.rev, wd)
     env = dict(os.environ)
     env.update(j.get("env", {}))
+    # Private TEMP per job. Icarus vvp's FST writer creates its scratch files in %TEMP%; when many vvp
+    # processes start at once in a shared %TEMP% they collide, fstWriterCreate fails ("FST Error: ...
+    # Unable to open tb.fst for output") and vvp ends the run at 0 ns, so every test of that job fails
+    # with SimFailure. Reproduced 8 Dec: 33 of 960 parallel starts with a shared TEMP, 0 of 720 with a
+    # private one (notes/v2c_07, "parallel-load crash"). It never turns a failing test into a pass.
+    tmp = wd / "tmp"
+    tmp.mkdir()
+    env["TMP"] = env["TEMP"] = str(tmp)
     log_path = Path(a.out) / f"{j['name']}.log"
     t0 = time.time()
     rec = dict(name=j["name"], level=j["level"], module=j.get("module", "mutate_c"),
@@ -158,6 +166,8 @@ def run_job(j, a):
                 rec.update(trilm_outputs=r["outputs_checked"], trilm_cos=r["dequant"]["cosine"],
                            trilm_clk=r["total"]["clk"])
     rec["make_rc"] = p.returncode
+    if "FST Error" in log or "Unable to open" in log:
+        rec["error"] = (rec.get("error", "") + " simulator infrastructure: FST writer failed to open").strip()
     rec["wall_s"] = round(time.time() - t0, 1)
     log_path.write_text(log, encoding="utf-8")
     if not a.keep:
