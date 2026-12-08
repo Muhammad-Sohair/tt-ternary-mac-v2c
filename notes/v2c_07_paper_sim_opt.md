@@ -293,7 +293,7 @@ Risk: IO1–IO3 turnaround at /2 (25 MHz): the chip must release IO0–IO3 befor
 the dummy clocks (4 clocks = 160 ns at 25 MHz; the flash drives only after the last dummy fall).
 **Waiting for the owner's go-ahead (brief §7: report before O2's RTL).**
 
-## State at stop (8 Dec ~03:45, usage limit) — read this first next session
+## State at stop (8 Dec ~03:45, usage limit) — SUPERSEDED by "Current state" at the end
 
 Phase 2 (all on paper/sim; logs and summary.json under E:\extras\portfolio\ternary-silicon\runs\):
 - **2A reproduced, all pass** (`runs/p2a`, `python tools/p2_table.py ../runs/p2a`): A test.py 14/14 RTL,
@@ -469,3 +469,15 @@ identical; GDS identical with the 87 timestamp fields zeroed (9,561,444 bytes, m
 Three mutants added inside the generated tree (ebe86e9: constant 1408 -> 1407, an FA carry-in tied to 0,
 one sign bit not inverted): all caught, control survived (`runs/O4_mutants_csa.log`).
 **O4 status: signed off to the C standard (not fabricated).** Row added to paper/data/dse.csv.
+
+## Current state (8 Dec, after O4) — read this first
+
+- **Phase 1 done.** Phase 2 **done**: every suite passes on the final commits (table above,
+  `paper/data/phase2_table.md`); real TriLM projection bit-exact at RTL (full matrices, /2, /4, /8, A's
+  path, down_proj) and at unit GL + SDF max_ss/min_ff (8 groups).
+- **Phase 3**: O1a done (model, leave-one-out 0.73 %); O1b done (2.23 mW at tt on the real workload, 560
+  pJ/MAC); O2 datasheet check done, **RTL waiting for the owner**; O3 modelled; **O4 signed off to the C
+  standard** (opt/csa-hafa, util 79.3 -> 74.5 %, reproducible); **O5 waiting for the owner**; O6 not started.
+- DSE: `paper/data/dse.csv` (v1, A, B main/lrc2/final, C, O4 hardened; O2/O3/m/R modelled).
+- Branches pushed: docs/refresh, paper/sim, opt/csa-hafa. Nothing on main, no tags.
+- Next without the owner: O6 (CTS skew trial on C, one setting per run), Phase 4 references/related work.
