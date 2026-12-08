@@ -39,7 +39,7 @@ MODELLED = [  # label in throughput_model.json, R, m, reopen, header
     ("R=8, m=4, O2", 8, 4, 20, 20),
 ]
 COLS = ["variant", "repo", "branch", "commit", "ci_run", "tiles", "die_um2", "stdcell_um2", "util",
-        "setup_ws_ns", "setup_corner", "hold_ws_ns", "hold_corner", "skew_setup_max_ss_ns",
+        "setup_ws_ns", "setup_corner", "hold_ws_ns", "hold_corner", "skew_setup_worst_ns", "skew_setup_worst_corner",
         "slew_vio", "cap_vio", "fanout_vio", "drc_magic", "drc_route", "lvs", "antenna_nets",
         "power_vectorless_nom_tt_mW", "power_vectorless_flow_max_mW", "power_vcd_tt_mW", "power_vcd_source",
         "R", "m", "flash_reopen_sck", "ram_header_sck",
