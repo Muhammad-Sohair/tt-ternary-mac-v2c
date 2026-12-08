@@ -204,6 +204,7 @@ class TMAC2(TMAC):
         self.f_pend = False
         self.f_overrun = False
         self.f_div, self.f_samp = 1, 1
+        self.f_ebh = 0                       # O2: FCFG bit 4, flash (re)opens with EBh
 
     def _fetch_chunk(self):
         for i in range(NBYTES):
@@ -239,7 +240,7 @@ class TMAC2(TMAC):
                 | self.f_pend << 4 | self.f_overrun << 3 | 0b010)
 
     def fcfg(self):
-        return self.f_samp << 2 | self.f_div
+        return self.f_ebh << 4 | self.f_samp << 2 | self.f_div
 
 
 # ---------------- v2c: activations kept in the Pmod PSRAM (option C) ----------------

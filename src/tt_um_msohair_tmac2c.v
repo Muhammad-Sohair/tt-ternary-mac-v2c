@@ -61,7 +61,7 @@ module tt_um_msohair_tmac2c #(
                    OP_READ_S  = 8'h61,   // read BIST signature, MSB first
                    OP_CLEAR   = 8'h70,   // zero accumulators and sticky flags
                    OP_SHIFT   = 8'h80,   // one data byte: readout shift = byte[4:0]
-                   OP_FCFG    = 8'h90,   // one data byte: [1:0] SCK divider, [3:2] sample delay
+                   OP_FCFG    = 8'h90,   // one data byte: [1:0] SCK divider, [3:2] sample delay, [4] EBh (O2)
                    OP_FSTART  = 8'h91,   // two data bytes: flash address[23:8]; opens the stream
                    OP_FSTOP   = 8'h92,   // close the stream (/CS high)
                    OP_FSTAT   = 8'h93,   // read fetch status, then the fetch config
@@ -103,6 +103,7 @@ module tt_um_msohair_tmac2c #(
   reg  [4:0]      shift;     // readout requantisation shift, as in the FPGA OPMODE
   reg             s_fc_last, s_fstart, s_fstop;
   reg  [1:0]      f_div, f_samp;
+  reg             f_ebh;     // O2: flash (re)opens with EBh (quad address) instead of 6Bh
   // TMAC2C RAM path
   reg             s_ainit, s_awr, s_arun, a_blocked;
   // One 24-bit argument register for all three address commands: FSTART loads
@@ -162,7 +163,7 @@ module tt_um_msohair_tmac2c #(
         s_w_addr <= 0; s_a_addr <= 0; s_data <= 8'd0; s_cmp <= 1'b0; shift <= 5'd0;
         // /4 (12.5 MHz SCK), sampled 2 clk (40 ns) after the falling edge:
         // safe for a ~26 ns pad/mux round trip (notes/v2_02_flash_timing.md)
-        f_div <= 2'd1; f_samp <= 2'd1;
+        f_div <= 2'd1; f_samp <= 2'd1; f_ebh <= 1'b0;   // 6Bh after reset: A/v1 behaviour unchanged
         m_ptr <= 24'd0; ar_n <= 16'd0;
       end
     end else if (rx_valid && !have_op && op_blocked) begin
@@ -200,7 +201,7 @@ module tt_um_msohair_tmac2c #(
           s_ac_cmp  <= ~bist_busy && (op == OP_LOAD_AC) && (a_ptr == COLS - 1);
           s_fc_last <= ~bist_busy && (op == OP_LOAD_FC) && (a_ptr == COLS - 1);
         end
-        OP_FCFG: if (idx == 8'd0) begin f_div <= rx_byte[1:0]; f_samp <= rx_byte[3:2]; end
+        OP_FCFG: if (idx == 8'd0) begin f_div <= rx_byte[1:0]; f_samp <= rx_byte[3:2]; f_ebh <= rx_byte[4]; end
         OP_FSTART: begin
           if (idx == 8'd0) m_ptr[23:16] <= rx_byte;
           if (idx == 8'd1) begin m_ptr[15:8] <= rx_byte; s_fstart <= ~bist_busy; end
@@ -258,7 +259,8 @@ module tt_um_msohair_tmac2c #(
   wire             f_we, f_busy, f_ready, f_open;
   wire [WA_W-1:0]  f_waddr;
   wire [7:0]       f_wbyte;
-  wire             f_sck, f_csn, f_io0, f_io0_oe;
+  wire             f_sck, f_csn;
+  wire [3:0]       f_io_out, f_io_oe;
   reg              fc_pend, f_overrun;
 
   wire fc_fire  = fc_pend && f_ready && !bist_busy;
@@ -268,10 +270,10 @@ module tt_um_msohair_tmac2c #(
   qspi_fetch #(.CHUNK(NBYTES)) u_fetch (
       .clk(clk), .rst(rst),
       .start(s_fstart), .next(fc_fire | x_next), .stop(f_stop), .pause(x_pause),
-      .page(m_ptr[23:8]), .div(f_div), .samp(f_samp),
+      .page(m_ptr[23:8]), .div(f_div), .samp(f_samp), .quad_addr(f_ebh),
       .we(f_we), .waddr(f_waddr), .wbyte(f_wbyte),
       .busy(f_busy), .ready(f_ready), .open_(f_open),
-      .sck(f_sck), .csn(f_csn), .io0_out(f_io0), .io0_oe(f_io0_oe),
+      .sck(f_sck), .csn(f_csn), .io_out(f_io_out), .io_oe(f_io_oe),
       .io_in({uio_in[5], uio_in[4], uio_in[2], uio_in[1]})
   );
 
@@ -442,7 +444,7 @@ module tt_um_msohair_tmac2c #(
   wire [7:0] status = {1'b1, bist_busy, bist_done, bist_pass,
                        illegal_seen, |sat_flags, any_rsat, 1'b1};
   wire [7:0] fstat  = {f_open, f_busy, f_ready, fc_pend, f_overrun, 3'b010};
-  wire [7:0] fcfg   = {4'b0000, f_samp, f_div};
+  wire [7:0] fcfg   = {3'b000, f_ebh, f_samp, f_div};
   // 0x00 after reset; TMAC2 answers 0xA3 with STATUS (bit 7 = 1): feature detect
   wire [7:0] astat  = {x_busy, x_init, x_err_div, x_err_stream, x_overrun, x_noinit, x_abort, x_blocked};
 
@@ -486,11 +488,16 @@ module tt_um_msohair_tmac2c #(
   // The flash and RAM A share SCK and IO0..IO3; the arbiter guarantees that
   // at most one of them is selected and the other's SCK is low, so the OR is
   // safe. With the RAM idle (r_* low, r_csn high) every bit equals TMAC2's.
+  // O2: the flash drives IO1..IO3 only during an EBh address/mode phase (f_io_oe[3:1]); it and the RAM
+  // are never selected together, so their enables never overlap and the ORs below are safe. With
+  // f_ebh = 0, f_io_oe[3:1] = 0 and every bit equals C's.
   assign uo_out  = {spi_active, bist_busy, |sat_flags, illegal_seen,
                     bist_pass, bist_done, f_ready, miso};
-  assign uio_out = {1'b1, r_csn, r_io_oe[3] & r_io_out[3], r_io_oe[2] & r_io_out[2], f_sck | r_sck,
-                    r_io_oe[1] & r_io_out[1], r_io_oe[0] ? r_io_out[0] : f_io0, f_csn};
-  assign uio_oe  = {1'b1, 1'b1, r_io_oe[3], r_io_oe[2], 1'b1, r_io_oe[1], f_io0_oe | r_io_oe[0], 1'b1};
+  wire [3:0] p_io_out = (r_io_oe & r_io_out) | (f_io_oe & f_io_out);
+  assign uio_out = {1'b1, r_csn, p_io_out[3], p_io_out[2], f_sck | r_sck,
+                    p_io_out[1], r_io_oe[0] ? r_io_out[0] : f_io_out[0], f_csn};
+  assign uio_oe  = {1'b1, 1'b1, r_io_oe[3] | f_io_oe[3], r_io_oe[2] | f_io_oe[2], 1'b1,
+                    r_io_oe[1] | f_io_oe[1], f_io_oe[0] | r_io_oe[0], 1'b1};
 
   wire _unused = &{ena, ui_in[7:4], uio_in[7:6], uio_in[3], uio_in[0], 1'b0};
 

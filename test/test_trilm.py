@@ -163,8 +163,12 @@ def dequant_metrics(meta, tok, acc16, shift):
 
 
 # ---------------- the flow ----------------
-async def run_projection(dut, name, path="c", div=1, tag=None):
+async def run_projection(dut, name, path="c", div=1, tag=None, ebh=None):
     t_wall = time.time()
+    # O2 (opt/flash-ebh): TRILM_EBH=1 runs the same flow with FCFG bit 4 (every flash open is EBh)
+    ebh = int(os.environ.get("TRILM_EBH", "0")) if ebh is None else int(ebh)
+    if ebh:
+        name += "_ebh"
     tag = tag or os.environ.get("TRILM_TAG", "trilm99m_l8_q_proj")
     meta, W, x, tok = load(tag)
     stream, groups, chunks = pack_stream(W)
@@ -193,8 +197,8 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     meter = Meter(dut, bus)
     t0 = meter.snap()
 
-    await xfer(dut, [OP_FCFG, (1 << 2) | div])          # sample delay 2 clk (reset value), divider
-    m.f_div, m.f_samp = div, 1
+    await xfer(dut, [OP_FCFG, (ebh << 4) | (1 << 2) | div])   # sample delay 2 clk (reset value), divider
+    m.f_div, m.f_samp, m.f_ebh = div, 1, ebh
     await xfer(dut, [OP_SHIFT, shift])
     m.shift = shift
     setup = {}
@@ -255,6 +259,10 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
     assert acc16_all[:n_out] == want16, f"{name}: READ_ACC differs from sat16(acc >>> {shift})"
     assert bus.max_ram_cs_low < APS6404L_3SQR_SN.t_cem_max_ns, bus.max_ram_cs_low
     bus.check(name)
+    cmd = 0xEB if ebh else 0x6B
+    assert all(c == cmd for c, _ in bus.f_cmds), f"{name}: flash commands {sorted({hex(c) for c, _ in bus.f_cmds})}"
+    open_clocks = sorted({n for _, n in bus.f_open_clocks})
+    assert open_clocks == [20 if ebh else 40], f"{name}: SCK rises to the first nibble {open_clocks}"
     dq = dequant_metrics(meta, tok, acc16_all[:n_out], shift)
     assert dq["cosine"] > 0.99, f"{name}: dequantised output far from the float reference: {dq}"
 
@@ -268,7 +276,10 @@ async def run_projection(dut, name, path="c", div=1, tag=None):
                shift=shift, gl=GL, outputs_checked=n_out, max_abs_acc_seen=max(abs(v) for v in raw_all[:n_out]),
                dequant=dq, setup=setup, per_group=per_group, total=tot,
                max_ram_cs_low_ns=bus.max_ram_cs_low, sim_ns=get_sim_time("ns"), power_window=window,
-               wall_s=round(time.time() - t_wall, 1), host_spi_half_clk=HALF)
+               wall_s=round(time.time() - t_wall, 1), host_spi_half_clk=HALF,
+               flash_cmd=f"{cmd:02X}h", flash_open_sck=open_clocks[0],
+               flash_mode_bytes=sorted({f"{b:02X}" for b in bus.f_modes}),
+               min_io_release_margin_ns=(None if bus.min_release_margin == float("inf") else bus.min_release_margin))
     pathlib.Path(f"trilm_result_{name}.json").write_text(json.dumps(res, indent=1))
     g = per_group[0]
     dut._log.info(f"{name}: {n_out} outputs exact; group 0: {g['clk']} clk, flash SCK {g['flash_sck']}, "

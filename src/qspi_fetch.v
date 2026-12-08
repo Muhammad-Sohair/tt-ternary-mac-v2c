@@ -9,6 +9,15 @@
  * SCK simply stops (low, SPI mode 0) whenever no chunk is wanted.
  * Timing source: notes/v2_02_flash_timing.md.
  *
+ * O2 (opt/flash-ebh, notes/v2c_07): with quad_addr = 1 every (re)open uses Fast Read Quad I/O (EBh)
+ * instead: instruction on IO0 (8 clocks), the 24-bit address on IO3..IO0 (6 clocks, A23..A20 first),
+ * mode bits M7-0 = FFh on IO3..IO0 (2 clocks; M5-4 = 11b, never the continuous-read value 10b), then
+ * 4 dummy clocks with all four IOs released, then data exactly as for 6Bh: 20 clocks to the first
+ * nibble instead of 40 (W25Q128JV-DTR Rev C sec. 8.2.13 and Table 2, sec. 8.1.3). The chip drives IO1..IO3
+ * only during the address and mode clocks and releases them at the SCK fall that ends the last mode
+ * clock, 4 SCK periods before the flash may drive (the datasheet requires the IOs high-Z before the
+ * fall of the last dummy clock). quad_addr is latched at each command start; reset value 0 (6Bh).
+ *
  *   start    : (re)issue the command at {page, 8'h00} and fetch the first chunk
  *   next     : fetch the next chunk (CHUNK bytes) from the open stream; if the
  *              stream is paused, first re-issue the command at the byte pointer
@@ -46,6 +55,7 @@ module qspi_fetch #(
     input  wire [15:0] page,               // address[23:8]; must not change while /CS is low
     input  wire [1:0]  div,                // SCK = clk/2, /4, /8, /16
     input  wire [1:0]  samp,               // sample 1..4 clk after the falling-edge clock
+    input  wire        quad_addr,          // 1: open with EBh (quad address), 0: 6Bh
 
     output wire        we,
     output reg  [$clog2(CHUNK)-1:0] waddr,
@@ -56,12 +66,13 @@ module qspi_fetch #(
 
     output wire        sck,
     output wire        csn,
-    output wire        io0_out,
-    output wire        io0_oe,
+    output wire [3:0]  io_out,             // {IO3, IO2, IO1, IO0}
+    output wire [3:0]  io_oe,
     input  wire [3:0]  io_in               // {IO3, IO2, IO1, IO0}
 );
 
   localparam [7:0] CMD = 8'h6B;
+  localparam [7:0] CMD_Q = 8'hEB;          // Fast Read Quad I/O
 
   localparam [2:0] S_IDLE  = 3'd0,
                    S_GAP   = 3'd1,         // /CS high between commands (tSHSL1)
@@ -74,6 +85,8 @@ module qspi_fetch #(
 
   reg [2:0]  state;
   reg        sck_q, csn_q, oe_q;
+  reg        oeq_q;                        // IO1..IO3 driven (EBh address and mode clocks)
+  reg        ebh_q;                        // this command is EBh
   reg [5:0]  bitn;                         // clocks left in S_CMD / S_DUMMY
   reg [2:0]  hcnt;                         // clk cycles left in this SCK phase
   reg [3:0]  nib_out;                      // falling edges still to produce in S_DATA
@@ -102,8 +115,22 @@ module qspi_fetch #(
 
   assign sck     = sck_q;
   assign csn     = csn_q;
-  assign io0_out = cmd_word[bitn[4:0] - 5'd1];
-  assign io0_oe  = oe_q;
+  // EBh: bitn 16..9 instruction bits 7..0 on IO0; 8..3 address nibbles 5..0; 2..1 mode nibbles (F).
+  reg  [3:0]  q_addr;                                             // address nibble at bitn 8..3
+  always @* begin
+    case (bitn[3:0])
+      4'd8:    q_addr = ptr[23:20];
+      4'd7:    q_addr = ptr[19:16];
+      4'd6:    q_addr = ptr[15:12];
+      4'd5:    q_addr = ptr[11:8];
+      4'd4:    q_addr = ptr[7:4];
+      default: q_addr = ptr[3:0];
+    endcase
+  end
+  wire [3:0]  q_out   = (bitn > 6'd8) ? {3'b000, CMD_Q[bitn[2:0] - 3'd1]} :
+                        (bitn > 6'd2) ? q_addr : 4'hF;
+  assign io_out  = ebh_q ? q_out : {3'b000, cmd_word[bitn[4:0] - 5'd1]};
+  assign io_oe   = {{3{oeq_q}}, oe_q};
   assign busy    = (state != S_IDLE) && (state != S_HOLD) && (state != S_PAUSE);
   assign ready   = (state == S_HOLD) || (state == S_PAUSE);
   assign open_   = ~csn_q;
@@ -131,19 +158,21 @@ module qspi_fetch #(
       sck_q   <= 1'b0;
       csn_q   <= 1'b1;
       oe_q    <= 1'b0;
+      oeq_q   <= 1'b0;
       hcnt    <= 3'd0;
       evs     <= 5'd0;
       nib_out <= 4'd0;
       nib_in  <= 4'd0;
       hi_half <= 1'b1;
       waddr   <= 0;
-      if (rst) begin bitn <= 6'd0; hi_nib <= 4'd0; end
+      if (rst) begin bitn <= 6'd0; hi_nib <= 4'd0; ebh_q <= 1'b0; end
     end else if (start) begin
       // Restart: raise /CS for one SCK phase, then issue the new command.
       state   <= S_GAP;
       sck_q   <= 1'b0;
       csn_q   <= 1'b1;
       oe_q    <= 1'b0;
+      oeq_q   <= 1'b0;
       hcnt    <= half;
       evs     <= 5'd0;
       nib_in  <= 4'd0;
@@ -165,7 +194,8 @@ module qspi_fetch #(
           state <= S_CMD;
           csn_q <= 1'b0;
           oe_q  <= 1'b1;
-          bitn  <= 6'd32;
+          ebh_q <= quad_addr;
+          bitn  <= quad_addr ? 6'd16 : 6'd32;
           hcnt  <= half;
         end
         S_CMD: if (tick) begin
@@ -173,10 +203,13 @@ module qspi_fetch #(
           hcnt  <= half;
           if (sck_q) begin                 // falling edge: next bit, or release IO0
             bitn <= bitn - 6'd1;
+            if (ebh_q && bitn == 6'd9)
+              oeq_q <= 1'b1;               // EBh: address and mode bits on all four IOs
             if (bitn == 6'd1) begin
               state <= S_DUMMY;
               oe_q  <= 1'b0;               // IOs high-Z well before the first data fall
-              bitn  <= 6'd8;
+              oeq_q <= 1'b0;
+              bitn  <= ebh_q ? 6'd4 : 6'd8;
             end
           end
         end

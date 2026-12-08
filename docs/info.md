@@ -45,7 +45,10 @@ activations. `uo[1]` (FLASH_READY) is high when a chunk is loaded and waiting.
 
 The flash timing is calibratable: `FCFG` sets the SCK divider (clk/2, /4, /8, /16; reset /4 = 12.5 MHz at
 50 MHz) and the sample point (1–4 clk after the clock that drops SCK; reset 2 clk = 40 ns), to absorb the
-pad and mux round trip on real silicon. Activations must arrive slower than chunks; with the SPI limit below
+pad and mux round trip on real silicon. FCFG bit 4 selects the flash read command for every stream open and
+re-open: 0 = Fast Read Quad Output (6Bh, 40 SCK to the first data, the reset value), 1 = Fast Read Quad I/O
+(EBh, 20 SCK: the address and mode bits M7–0 = FFh go out on IO0–IO3, which the chip releases 4 SCK before
+the flash drives; never the continuous-read mode). The flash's QE bit must be set for either. Activations must arrive slower than chunks; with the SPI limit below
 this always holds. If an activation arrives while a compute is still waiting for weights, the sticky
 `OVERRUN` flag is set.
 
@@ -93,7 +96,7 @@ before the first SCK edge, and high ≥ 8 clk between frames.
 | 0x61 | READ_SIG | out: 16-bit BIST signature, MSB first (expected 0xA97E) |
 | 0x70 | CLEAR | zero accumulators, SAT, RSAT, ILLEGAL, PEND and OVERRUN |
 | 0x80 | SHIFT | in: one byte, readout shift = bits 4:0 |
-| 0x90 | FCFG | in: one byte, bits 1:0 SCK divider (0 = /2 … 3 = /16), bits 3:2 sample delay − 1 |
+| 0x90 | FCFG | in: one byte, bits 1:0 SCK divider (0 = /2 … 3 = /16), bits 3:2 sample delay − 1, bit 4 flash read command (0 = 6Bh, the reset value; 1 = EBh) |
 | 0x91 | FSTART | in: two bytes, flash address bits 23:16 then 15:8; opens the stream and loads the first chunk |
 | 0x92 | FSTOP | close the stream (flash /CS high) |
 | 0x93 | FSTAT | out: fetch status, then config (`{0000, samp, div}`, reset 0x05) |

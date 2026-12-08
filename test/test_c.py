@@ -24,6 +24,7 @@ from tmac_model import (COLS, FLASH_ERASED, OP_AINIT, OP_ARUN, OP_ASTAT, OP_AWRI
 
 IO_BITS = (1, 2, 4, 5)                     # uio bit for IO0..IO3
 F_CS, SCK, RA_CS, RB_CS = 0, 3, 6, 7
+T_SHQZ_NS = 7.0                            # W25Q128JV(-DTR) sec. 9.6: output disable after /CS high, max
 
 
 def _nib(v):
@@ -45,7 +46,13 @@ class PmodBus:
         self.max_ram_cs_low = 0.0
         self.t_ram_fall = None
         self.f_sel, self.f_desel = False, None
+        self.f_phase, self.f_cmd, self.f_n, self.f_rises = "idle", None, 0, 0
+        self.f_modes, self.f_open_clocks = [], []          # EBh mode bytes; (cmd, SCK rises to nibble 0)
+        self.f_drive_until = -1.0
+        self.f_release_t, self.prev_io_oe = None, 0
+        self.min_release_margin = float("inf")             # chip IO release -> flash's first launching fall
         self.task = cocotb.start_soon(self._run())
+        self.task_oe = cocotb.start_soon(self._watch_oe())
 
     def fail(self, msg):
         self.errors.append(msg)
@@ -86,7 +93,7 @@ class PmodBus:
             # Start from the pins as they are now. Without this the first uio_out change only
             # initialised `prev`, so a flash /CS fall that was the bus's first event (LOAD_FC flow with
             # no RAM command before FSTART) was never seen and the flash never answered (found 8 Dec,
-            # notes/v2c_07 §2.5). Every earlier test issued a RAM command first, so none was affected.
+            # notes/v2c_07 sec. 2.5). Every earlier test issued a RAM command first, so none was affected.
             prev = ((int(vo0) >> F_CS) & 1, (int(vo0) >> SCK) & 1)
         while True:
             await dut.uio_out.value_change
@@ -106,9 +113,6 @@ class PmodBus:
             chip_io = _nib(out) & _nib(oe)
             self.ram.pins(now, racs, sck, chip_io)
             if not racs and not self.ram_dead:
-                _, roe = self.ram.outputs_at(now + 1e-3)
-                if roe & _nib(oe):
-                    self.fail(f"bus fight: chip and RAM A both drive IO 0x{roe & _nib(oe):x}")
                 for when, _n, _o in self.ram.pending:
                     cocotb.start_soon(self._later(max(when - now, 0.001), self._apply))
             if racs == 0 and self.t_ram_fall is None:
@@ -116,9 +120,10 @@ class PmodBus:
             if racs == 1 and self.t_ram_fall is not None:
                 self.max_ram_cs_low = max(self.max_ram_cs_low, now - self.t_ram_fall)
                 self.t_ram_fall = None
-            # ---- flash (A's FlashModel protocol, with the RAM allowed on the bus) ----
+            # ---- flash: W25Q128JV(-DTR) 6Bh (A's protocol) and EBh (O2) ----
             if prev is None:
                 prev = (fcs, sck)
+                self._contention(now, out, oe)
                 self._apply()
                 continue
             pfcs, psck = prev
@@ -127,42 +132,112 @@ class PmodBus:
                 if sck:
                     self.fail("flash: SCK high on a /CS edge (not mode 0)")
                 if fcs == 0:
-                    self.f_sel, self.nbits, self.sreg, self.falls = True, 0, 0, 0
+                    self.f_sel = True
+                    self.f_phase, self.nbits, self.sreg, self.f_rises = "cmd", 0, 0, 0
                     if self.f_desel is not None and now - self.f_desel < 10:
                         self.fail("flash: /CS high < 10 ns (tSHSL1)")
                 else:
-                    self.f_sel, self.f_desel = False, now
+                    if self.f_phase in ("launch", "data"):
+                        self.f_drive_until = now + T_SHQZ_NS        # output disable after /CS high
+                    self.f_sel, self.f_desel, self.f_phase = False, now, "idle"
+                self._contention(now, out, oe)
                 self._apply()
                 continue
             if not self.f_sel or psck == sck:
+                self._contention(now, out, oe)
                 self._apply()
                 continue
-            if oe & 0b00110100:
-                self.fail("chip drives IO1..IO3 while the flash is selected")
-            if sck:
-                if self.nbits < 32:
-                    if not (oe >> 1) & 1:
-                        self.fail(f"flash: IO0 not driven at command bit {self.nbits}")
+            io_oe, ph = _nib(oe), self.f_phase
+            if sck:                                                  # rising edge: the flash samples
+                self.f_rises += 1
+                if ph in ("cmd", "addr1"):
+                    if not io_oe & 1:
+                        self.fail(f"flash: IO0 not driven at {ph} bit {self.nbits}")
+                    if io_oe & 0xE:
+                        self.fail(f"chip drives IO1..IO3 during the single-line {ph} phase")
                     self.sreg = (self.sreg << 1) | ((out >> 1) & 1)
                     self.nbits += 1
-                    if self.nbits == 32:
-                        cmd, addr = self.sreg >> 24, self.sreg & 0xFFFFFF
-                        self.f_cmds.append((cmd, addr))
-                        if cmd != 0x6B:
-                            self.fail(f"flash: unexpected instruction 0x{cmd:02x}")
-                        self.addr = addr
-            else:
-                self.falls += 1
-                if self.falls >= 40:
-                    if (oe >> 1) & 1:
-                        self.fail("flash: IO0 still driven during data out")
-                    n = self.falls - 40
-                    byte = self.image.get(self.addr + n // 2, FLASH_ERASED)
-                    nib = (byte >> 4) if n % 2 == 0 else (byte & 0xF)
-                    garbage = self.rng.randrange(16)
-                    cocotb.start_soon(self._later(self.t_hold, lambda g=garbage: self._flash_out(g)))
-                    cocotb.start_soon(self._later(self.t_valid, lambda v=nib: self._flash_out(v)))
+                    if ph == "cmd" and self.nbits == 8:
+                        self.f_cmd = self.sreg
+                        if self.f_cmd == 0x6B:
+                            self.f_phase, self.nbits, self.sreg = "addr1", 0, 0
+                        elif self.f_cmd == 0xEB:
+                            self.f_phase, self.nbits, self.sreg = "addrq", 0, 0
+                        else:
+                            self.fail(f"flash: unexpected instruction 0x{self.f_cmd:02x}")
+                    elif ph == "addr1" and self.nbits == 24:
+                        self._opened(self.sreg, dummies=8)
+                elif ph in ("addrq", "mode"):
+                    if io_oe != 0xF:
+                        self.fail(f"flash: EBh {ph} clock {self.nbits}: IO oe 0x{io_oe:x}, all four must be driven")
+                    self.sreg = (self.sreg << 4) | _nib(out)
+                    self.nbits += 1
+                    if ph == "addrq" and self.nbits == 6:
+                        self.f_addr_q, self.f_phase, self.nbits, self.sreg = self.sreg, "mode", 0, 0
+                    elif ph == "mode" and self.nbits == 2:
+                        self.f_modes.append(self.sreg)
+                        if self.sreg >> 4 != 0xF:
+                            # DTR Rev C sec. 8.2.13: M5-4 = 10b enters continuous read; the chip must always send Fxh
+                            self.fail(f"flash: EBh mode bits M7-0 = 0x{self.sreg:02x}, not Fxh")
+                        self._opened(self.f_addr_q, dummies=4)
+                elif ph == "dummy":
+                    if self.f_cmd == 0x6B and io_oe & 0xE:
+                        self.fail("chip drives IO1..IO3 during 6Bh dummy clocks")
+                    self.nbits += 1
+                    if self.nbits == self.f_dummies:
+                        self.f_phase = "launch"                          # the next fall launches nibble 0
+            elif ph in ("launch", "data"):                           # falling edge: the flash launches
+                if io_oe:
+                    # DTR Rev C sec. 8.2.13: the IOs must be high-Z before the fall of the first data-out clock
+                    self.fail(f"flash: chip drives IO 0x{io_oe:x} at a data-launching SCK fall")
+                if ph == "launch":
+                    self.f_open_clocks.append((self.f_cmd, self.f_rises))
+                    if self.f_release_t is not None:
+                        margin = now - self.f_release_t
+                        self.min_release_margin = min(self.min_release_margin, margin)
+                    self.f_phase, self.f_n = "data", 0
+                n = self.f_n
+                self.f_n += 1
+                byte = self.image.get(self.addr + n // 2, FLASH_ERASED)
+                nib = (byte >> 4) if n % 2 == 0 else (byte & 0xF)
+                garbage = self.rng.randrange(16)
+                cocotb.start_soon(self._later(self.t_hold, lambda g=garbage: self._flash_out(g)))
+                cocotb.start_soon(self._later(self.t_valid, lambda v=nib: self._flash_out(v)))
+            self._contention(now, out, oe)
             self._apply()
+
+    def _opened(self, addr, dummies):
+        self.f_cmds.append((self.f_cmd, addr))
+        if addr & 3:
+            self.fail(f"flash: quad read at 0x{addr:06x}, not 4-byte aligned (DTR Rev C sec. 9.6 note 6)")
+        self.addr = addr
+        self.f_phase, self.nbits, self.f_dummies = "dummy", 0, dummies
+
+    def _contention(self, now, out, oe):
+        """Bus-contention rule (O2): the chip never drives an IO line that the flash or RAM A drives.
+        The flash drives from the fall that launches its first nibble until tSHQZ after /CS rises; RAM A
+        as its model says. Also records when the chip last released its IO drivers while the flash is
+        selected (the EBh turnaround margin)."""
+        io_oe = _nib(oe)
+        if io_oe:
+            if (self.f_sel and self.f_phase == "data") or now < self.f_drive_until:
+                self.fail(f"bus fight: chip drives IO 0x{io_oe:x} while the flash drives")
+            if not (out >> RA_CS) & 1 and not self.ram_dead:
+                _, roe = self.ram.outputs_at(now + 1e-3)
+                if roe & io_oe:
+                    self.fail(f"bus fight: chip and RAM A both drive IO 0x{roe & io_oe:x}")
+        if self.f_sel and self.prev_io_oe and not io_oe:
+            self.f_release_t = now
+        self.prev_io_oe = io_oe
+
+    async def _watch_oe(self):
+        """uio_oe can change without uio_out changing (gate level: separate edges): check those too."""
+        dut = self.dut
+        while True:
+            await dut.uio_oe.value_change
+            vo, ve = dut.uio_out.value, dut.uio_oe.value
+            if vo.is_resolvable and ve.is_resolvable:
+                self._contention(get_sim_time("ns"), int(vo), int(ve))
 
     def check(self, tag=""):
         assert not self.errors, f"{tag}: {self.errors[:3]}"
@@ -506,3 +581,109 @@ async def test_c_arbiter_waits_for_flash_cs_high(dut):
     if not GL:
         assert seen["busy_wait"], "AINIT did not arrive while the flash was busy: schedule not exercised"
     bus.check("arbiter waits for flash /CS")
+
+
+# ---------------- O2: EBh (Fast Read Quad I/O) re-open, opt/flash-ebh ----------------
+async def fcfg(dut, m, div, ebh, samp=1):
+    await xfer(dut, [OP_FCFG, (ebh << 4) | (samp << 2) | div])
+    m.f_div, m.f_samp, m.f_ebh = div, samp, ebh
+
+
+def check_opens(bus, cmd, tag, first=0):
+    """Every flash command from index `first` on used `cmd`, with the datasheet's SCK count to the first
+    data nibble (EBh 20, 6Bh 40) and, for EBh, mode bits Fxh."""
+    cmds = bus.f_cmds[first:]
+    assert cmds, f"{tag}: no flash command"
+    bad = [(hex(c), hex(a)) for c, a in cmds if c != cmd]
+    assert not bad, f"{tag}: unexpected commands {bad[:3]}"
+    want = 20 if cmd == 0xEB else 40
+    clocks = {n for c, n in bus.f_open_clocks[first:]}
+    assert clocks == {want}, f"{tag}: SCK rises to the first nibble {clocks}, want {want}"
+
+
+@cocotb.test()
+async def test_c_ebh_matvec_all_dividers(dut):
+    """O2: with FCFG bit 4 every flash (re)open is EBh, 20 SCK to the first nibble instead of 40, and
+    y = W x stays exact at clk/2, /4, /8. The bus model checks every edge: the chip drives IO0..IO3 for
+    exactly the 6 address and 2 mode clocks (M7-0 = Fxh), releases them before the flash's first
+    launching fall, and never drives while the flash or RAM A drives."""
+    await start(dut)
+    bus = PmodBus(dut, {})
+    m = TMAC2C()
+    rng = random.Random(61)
+    await ainit(dut, m)
+    margins = {}
+    for div in (0, 1, 2):
+        await fcfg(dut, m, div, 1)
+        n, k = rng.choice(((4, 13), (7, 23), (9, 23)))
+        W = rand_matrix(rng, n, k)
+        x = [rng.randrange(-128, 128) for _ in range(k)]
+        first = len(bus.f_cmds)
+        bus.min_release_margin = float("inf")
+        await matvec_c_on_chip(dut, m, bus, W, x, page=0x20 + div, base=rng.randrange(0, 1 << 20),
+                               tag=f"EBh div {div}")
+        check_opens(bus, 0xEB, f"EBh div {div}", first)
+        assert len(bus.f_cmds) - first > 1, f"div {div}: no re-open exercised"
+        margins[div] = bus.min_release_margin
+        # the release comes 4 SCK periods (2 x 2^div clk each) before the launching fall
+        assert margins[div] > 4 * 2 * 20 * (1 << div) - 20, f"div {div}: turnaround margin {margins[div]} ns"
+    assert bus.f_modes and all(mb >> 4 == 0xF for mb in bus.f_modes)
+    dut._log.info("EBh turnaround: chip IO release to the flash's first launching fall, min ns per divider "
+                  + ", ".join(f"/{2 << d}: {v:.1f}" for d, v in margins.items()))
+    assert bus.max_ram_cs_low < APS6404L_3SQR_SN.t_cem_max_ns, bus.max_ram_cs_low
+    bus.check("EBh all dividers")
+
+
+@cocotb.test()
+async def test_c_ebh_resume_switch_and_reset(dut):
+    """O2: EBh re-opens resume at the exact next byte (a stream crossing 256-byte pages; the interleaved
+    LOAD_FC / AWRITE / ARUN / LOAD_FC schedule, i.e. A's path and C's path); switching FCFG between 6Bh
+    and EBh while the stream is paused re-opens it with the new command at the same byte; FSTAT returns
+    bit 4; reset clears it (6Bh)."""
+    await start(dut)
+    bus = PmodBus(dut, {})
+    m = TMAC2C()
+    rng = random.Random(71)
+    await ainit(dut, m)
+    await fcfg(dut, m, 1, 1)
+    _, cfg = await fstat(dut)
+    assert cfg == 0x15, f"FCFG readback 0x{cfg:02x}, want 0x15"
+    W = rand_matrix(rng, 8, 205)                                     # 328 bytes: crosses a page
+    x = [rng.randrange(-128, 128) for _ in range(205)]
+    await matvec_c_on_chip(dut, m, bus, W, x, page=0x0133, base=0x00ABC5, tag="EBh long")
+    check_opens(bus, 0xEB, "EBh long")
+    # interleave with a command switch at each pause
+    W = rand_matrix(rng, 4, 45)
+    stream, _, chunks = pack_stream(W)
+    bus.image.update(image_at(0x0210, stream)); m.flash.update(image_at(0x0210, stream))
+    x = [rng.randrange(-128, 128) for _ in range(45)]
+    xp = pack_acts(x, chunks)
+    first = len(bus.f_cmds)
+    await xfer(dut, [OP_FSTART, 0x02, 0x10]); m.fstart(0x0210); await wait_ready(dut)
+    await xfer(dut, [OP_CLEAR]); m.clear()
+    await xfer(dut, [OP_LOAD_FC] + xp[0:10]); m.load_fc(xp[0:10]); await wait_ready(dut)
+    await awrite(dut, m, 0x40, xp[10:45])                            # pauses the flash (EBh stream)
+    await fcfg(dut, m, 1, 0)                                         # resume with 6Bh
+    await xfer(dut, [OP_LOAD_FC] + xp[10:15]); m.load_fc(xp[10:15]); await wait_ready(dut)
+    await fcfg(dut, m, 1, 1)                                         # back to EBh for the next re-opens
+    await arun(dut, m, 0x45, 5)                                      # chunks 3..7 from RAM
+    await wait_ready(dut)
+    await xfer(dut, [OP_LOAD_FC] + xp[40:45]); m.load_fc(xp[40:45]); await wait_ready(dut)
+    await check_c(dut, m, "EBh interleaved with switches")
+    assert m.acc == [sum(w * v for w, v in zip(row, x)) for row in W]
+    seq = [c for c, a in bus.f_cmds[first:]]
+    assert seq[0] == 0xEB and 0x6B in seq and seq[-1] == 0xEB, [hex(c) for c in seq]
+    resumes = [a for c, a in bus.f_cmds[first + 1:]]
+    assert all(a & 0xFF for a in resumes), "a resume landed on a page boundary: schedule not exercised"
+    # reset: FCFG back to /4, sample 2, 6Bh
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 10)
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+    m.reset()
+    _, cfg = await fstat(dut)
+    assert cfg == 0x05, f"FCFG after reset 0x{cfg:02x}, want 0x05 (6Bh)"
+    first = len(bus.f_cmds)
+    await xfer(dut, [OP_FSTART, 0x02, 0x10]); m.fstart(0x0210); await wait_ready(dut)
+    check_opens(bus, 0x6B, "after reset", first)
+    bus.check("EBh resume/switch/reset")

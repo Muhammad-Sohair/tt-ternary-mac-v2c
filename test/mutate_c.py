@@ -23,7 +23,7 @@ M = [
     # ---- A's flash mutants (v2 batch), on C's copy ----
     ("A: instruction 6Bh -> 6Ch", QF, "localparam [7:0] CMD = 8'h6B;", "localparam [7:0] CMD = 8'h6C;"),
     ("A: nibble order swapped", QF, "assign wbyte   = {hi_nib, in_q};", "assign wbyte   = {in_q, hi_nib};"),
-    ("A: 7 dummy clocks instead of 8", QF, "bitn  <= 6'd8;", "bitn  <= 6'd7;"),
+    ("A: 7 dummy clocks instead of 8", QF, "bitn  <= ebh_q ? 6'd4 : 6'd8;", "bitn  <= ebh_q ? 6'd4 : 6'd7;"),
     ("A: sample point one clk early", QF, "wire       grab = evs[samp + 3'd1]", "wire       grab = evs[samp]"),
     ("A: compute does not wait for weights", TOP,
      "wire fc_fire  = fc_pend && f_ready && !bist_busy;", "wire fc_fire  = fc_pend && !bist_busy;"),
@@ -82,6 +82,18 @@ M = [
      "tmac_fa u1 (.a(s0), .b(t1[0]), .ci(n[1]), .s(s1), .co(c1));", "tmac_fa u1 (.a(s0), .b(t1[0]), .ci(1'b0), .s(s1), .co(c1));"),
     ("O4: a sign bit not inverted", "src/tmac_dot_csa.v",
      "tmac_fa u17 (.a(~t0[7]), .b(~t1[7])", "tmac_fa u17 (.a(t0[7]), .b(~t1[7])"),
+    # ---- O2: EBh re-open (opt/flash-ebh) ----
+    ("O2: mode bits AAh (M5-4 = 10b: continuous read)", QF,
+     "(bitn > 6'd2) ? q_addr : 4'hF;", "(bitn > 6'd2) ? q_addr : 4'hA;"),
+    ("O2: 3 dummy clocks instead of 4", QF, "bitn  <= ebh_q ? 6'd4 : 6'd8;", "bitn  <= ebh_q ? 6'd3 : 6'd8;"),
+    ("O2: IO1..IO3 never driven", QF, "oeq_q <= 1'b1;               // EBh", "oeq_q <= 1'b0;               // EBh"),
+    ("O2: IO1..IO3 not released after the mode bits", QF,
+     "              oeq_q <= 1'b0;\n              bitn  <= ebh_q", "              oeq_q <= 1'b1;\n              bitn  <= ebh_q"),
+    ("O2: address nibbles 5 and 4 swapped", QF, "4'd8:    q_addr = ptr[23:20];", "4'd8:    q_addr = ptr[19:16];"),
+    ("O2: FCFG bit 4 ignored", TOP, "f_ebh <= rx_byte[4];", "f_ebh <= 1'b0;"),
+    ("O2: reset does not clear the EBh bit", TOP, "f_ebh <= 1'b0;   // 6Bh after reset", "f_ebh <= f_ebh;   // 6Bh after reset"),
+    ("O2: flash IO1 enable not routed to the pad", TOP,
+     "r_io_oe[1] | f_io_oe[1], f_io_oe[0]", "r_io_oe[1], f_io_oe[0]"),
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))
