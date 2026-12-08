@@ -1,8 +1,21 @@
 name: power
-# O1(b), notes/v2c_07: activity-annotated power of the signoff-c netlist (run 41912700855) on the
-# real TriLM workload. Runs on pushes to paper/sim that touch tools/power or this file, or by hand.
+# O1(b), notes/v2c_07: activity-annotated power of a signed-off netlist on the real TriLM workload.
+# Default: the signoff-c netlist (run 41912700855). By hand (workflow_dispatch) for another variant:
+# signoff_run = its GDS run, src_ref = the commit whose src/ and test/ are simulated, trilm_ebh = 1 to run
+# the projection with FCFG bit 4 (EBh re-open, O2). Runs on pushes to paper/sim that touch tools/power or
+# this file.
 on:
   workflow_dispatch:
+    inputs:
+      signoff_run:
+        description: 'GDS run whose netlist, SDF, SPEF and SDC are used'
+        default: '41912700855'
+      src_ref:
+        description: 'commit or branch whose src/ and test/ are simulated (empty: this checkout)'
+        default: ''
+      trilm_ebh:
+        description: 'TRILM_EBH: 1 = flash re-open with EBh (O2)'
+        default: '0'
   push:
     branches: ['paper/sim']
     paths: ['tools/power/**', '.github/workflows/power.yaml']
@@ -20,12 +33,20 @@ jobs:
         mode: [unit, sdf]
     env:
       PDK_VERSION: 8afc8346a57fe1ab7934ba5a6056ea8b43078e71
-      SIGNOFF_RUN: '41912700855'
+      SIGNOFF_RUN: ${{ inputs.signoff_run || '41912700855' }}
+      SRC_REF: ${{ inputs.src_ref || '' }}
+      TRILM_EBH: ${{ inputs.trilm_ebh || '0' }}
       GH_TOKEN: ${{ github.token }}
       TRILM_GROUPS: '3'
       TRILM_DUMP_GROUP: '1'
     steps:
       - uses: actions/checkout@v6
+      - name: Design sources of the variant (src/, test/)
+        if: env.SRC_REF != ''
+        run: |
+          git fetch --depth 1 origin "$SRC_REF"
+          git checkout FETCH_HEAD -- src test
+          echo "src/ and test/ from $SRC_REF = $(git rev-parse FETCH_HEAD)" | tee src_ref.txt
       - name: Install iverilog
         run: sudo apt-get update && sudo apt-get install -y iverilog && iverilog -V | head -1
       - uses: actions/setup-python@v6
@@ -45,6 +66,12 @@ jobs:
         run: docker pull ghcr.io/librelane/librelane:3.0.14
       - name: Simulate, annotate, report
         run: bash tools/power/run_power.sh ${{ matrix.mode }}
+      - name: Record the inputs
+        if: always()
+        run: |
+          mkdir -p tools/power/out/${{ matrix.mode }}
+          { echo "signoff_run $SIGNOFF_RUN"; echo "trilm_ebh $TRILM_EBH"; cat src_ref.txt 2>/dev/null || echo "src/ test/ from this checkout $(git rev-parse HEAD)"; } \
+            > tools/power/out/${{ matrix.mode }}/inputs.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -1,0 +1,34 @@
+{
+ "model": "O4+O2 (EBh, m=2)",
+ "sck_per_reset": 9,
+ "rows": [
+  {
+   "div": 0,
+   "fsck_mhz": 25.0,
+   "fstarts_per_token": 112,
+   "extra_clk_per_fstart": 18,
+   "extra_s_per_token": 4.032e-05,
+   "token_s": 5.193428184615383,
+   "relative": 7.763657947449991e-06
+  },
+  {
+   "div": 1,
+   "fsck_mhz": 12.5,
+   "fstarts_per_token": 112,
+   "extra_clk_per_fstart": 36,
+   "extra_s_per_token": 8.064e-05,
+   "token_s": 8.823328,
+   "relative": 9.13940862223415e-06
+  },
+  {
+   "div": 2,
+   "fsck_mhz": 6.25,
+   "fstarts_per_token": 112,
+   "extra_clk_per_fstart": 72,
+   "extra_s_per_token": 0.00016128,
+   "token_s": 16.087865550769234,
+   "relative": 1.0024947031726559e-05
+  }
+ ],
+ "area_estimate_um2": "50-150 [ESTIMATE, not built]"
+}
