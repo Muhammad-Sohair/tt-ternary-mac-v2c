@@ -17,7 +17,7 @@
 `default_nettype none
 
 module tt_um_msohair_tmac2c #(
-    parameter ROWS  = 4,
+    parameter ROWS  = 8,              // opt/r8: 8 rows; FCFG bit 5 (R8) = 0 behaves as the 4-row chip
     parameter COLS  = 5,
     parameter ACC_W = 24              // internal; exact for K <= 65,535 (|acc| <= 128*K)
 ) (
@@ -38,9 +38,13 @@ module tt_um_msohair_tmac2c #(
   // END GENERATED BIST CONSTANTS
 
   localparam NBYTES  = ROWS * COLS / 5;
+  // opt/r8: the 4-row view every A/v1/C command keeps (R8 = 0): chunk and LOAD_W length, READ_ACC/READ_RAW
+  // rows 0-3, BIST over rows 0-3. Rows 4-7 are read with READ_AH/READ_RH.
+  localparam ROWS_LO   = 4;
+  localparam NBYTES_LO = ROWS_LO * COLS / 5;
   localparam RAW_B   = ACC_W / 8;            // bytes per accumulator on READ_RAW
-  localparam NRAW_B  = ROWS * RAW_B;
-  localparam NOUT_B  = ROWS * 2;             // READ_ACC: int16 per row
+  localparam NRAW_B  = ROWS_LO * RAW_B;      // READ_RAW / READ_RH: four rows each
+  localparam NOUT_B  = ROWS_LO * 2;          // READ_ACC / READ_AH: int16 per row, four rows each
   localparam NTRIT   = ROWS * COLS;
   localparam NW_B    = (NTRIT + 3) / 4;      // READ_W: 4 codes per byte
   localparam WA_W    = $clog2(NBYTES);
@@ -56,6 +60,8 @@ module tt_um_msohair_tmac2c #(
                    OP_CMP_CLR = 8'h31,   // acc  = W.a
                    OP_READ_A  = 8'h40,   // read sat16(acc >>> shift) per row, row 0 first, MSB first
                    OP_READ_R  = 8'h41,   // read raw ACC_W-bit accumulators, MSB first
+                   OP_READ_AH = 8'h42,   // opt/r8: as READ_ACC for rows 4-7
+                   OP_READ_RH = 8'h43,   // opt/r8: as READ_RAW for rows 4-7
                    OP_READ_W  = 8'h50,   // read stored weight codes, 4 per byte, LSB = lowest index
                    OP_BIST    = 8'h60,
                    OP_READ_S  = 8'h61,   // read BIST signature, MSB first
@@ -104,6 +110,7 @@ module tt_um_msohair_tmac2c #(
   reg             s_fc_last, s_fstart, s_fstop;
   reg  [1:0]      f_div, f_samp;
   reg             f_ebh;     // O2: flash (re)opens with EBh (quad address) instead of 6Bh
+  reg             f_r8;      // opt/r8: FCFG bit 5, 8-row chunks (8 weight bytes); 0 = the 4-row chip
   // TMAC2C RAM path
   reg             s_ainit, s_awr, s_arun, a_blocked;
   // One 24-bit argument register for all three address commands: FSTART loads
@@ -164,6 +171,7 @@ module tt_um_msohair_tmac2c #(
         // /4 (12.5 MHz SCK), sampled 2 clk (40 ns) after the falling edge:
         // safe for a ~26 ns pad/mux round trip (notes/v2_02_flash_timing.md)
         f_div <= 2'd1; f_samp <= 2'd1; f_ebh <= 1'b0;   // 6Bh after reset: A/v1 behaviour unchanged
+        f_r8 <= 1'b0;                                   // 4-row chunks after reset (A/v1/C unchanged)
         m_ptr <= 24'd0; ar_n <= 16'd0;
       end
     end else if (rx_valid && !have_op && op_blocked) begin
@@ -192,7 +200,7 @@ module tt_um_msohair_tmac2c #(
         OP_LOAD_W: begin
           s_w_we   <= ~bist_busy;
           s_w_addr <= w_ptr;
-          w_ptr    <= (w_ptr == NBYTES - 1) ? 0 : w_ptr + 1'b1;
+          w_ptr    <= (w_ptr == (f_r8 ? NBYTES - 1 : NBYTES_LO - 1)) ? 0 : w_ptr + 1'b1;
         end
         OP_SHIFT: if (idx == 8'd0) shift <= rx_byte[4:0];
         OP_LOAD_A, OP_LOAD_AC, OP_LOAD_FC: begin
@@ -201,7 +209,8 @@ module tt_um_msohair_tmac2c #(
           s_ac_cmp  <= ~bist_busy && (op == OP_LOAD_AC) && (a_ptr == COLS - 1);
           s_fc_last <= ~bist_busy && (op == OP_LOAD_FC) && (a_ptr == COLS - 1);
         end
-        OP_FCFG: if (idx == 8'd0) begin f_div <= rx_byte[1:0]; f_samp <= rx_byte[3:2]; f_ebh <= rx_byte[4]; end
+        OP_FCFG: if (idx == 8'd0) begin f_div <= rx_byte[1:0]; f_samp <= rx_byte[3:2]; f_ebh <= rx_byte[4];
+                                       f_r8 <= rx_byte[5]; end
         OP_FSTART: begin
           if (idx == 8'd0) m_ptr[23:16] <= rx_byte;
           if (idx == 8'd1) begin m_ptr[15:8] <= rx_byte; s_fstart <= ~bist_busy; end
@@ -225,6 +234,8 @@ module tt_um_msohair_tmac2c #(
   // ---------------- BIST + mux onto the core ----------------
   wire             b_w_we, b_a_we, b_cmp, b_clr, bist_done, bist_pass;
   wire [WA_W-1:0]  b_w_addr;
+  wire [$clog2(NBYTES_LO)-1:0] b_w_addr_lo;   // opt/r8: BIST writes and folds rows 0-3 (same signature)
+  assign b_w_addr = {{(WA_W - $clog2(NBYTES_LO)){1'b0}}, b_w_addr_lo};
   wire [AA_W-1:0]  b_a_addr;
   wire [7:0]       b_data;
   wire [15:0]      bist_sig;
@@ -239,13 +250,13 @@ module tt_um_msohair_tmac2c #(
   wire bist_pin_go = (bist_pin_s[2:1] == 2'b01);
 
   tmac_bist #(
-      .ROWS(ROWS), .COLS(COLS), .ACC_W(ACC_W),
+      .ROWS(ROWS_LO), .COLS(COLS), .ACC_W(ACC_W),
       .ITERS(BIST_ITERS), .SEED(BIST_SEED), .EXPECTED(BIST_EXPECTED)
   ) u_bist (
       .clk(clk), .rst(rst), .go(bist_go | bist_pin_go),
       .busy(bist_busy), .done(bist_done), .pass(bist_pass), .signature(bist_sig),
-      .w_we(b_w_we), .w_addr(b_w_addr), .a_we(b_a_we), .a_addr(b_a_addr),
-      .data(b_data), .compute(b_cmp), .clear(b_clr), .acc_flat(acc_flat)
+      .w_we(b_w_we), .w_addr(b_w_addr_lo), .a_we(b_a_we), .a_addr(b_a_addr),
+      .data(b_data), .compute(b_cmp), .clear(b_clr), .acc_flat(acc_flat[ROWS_LO*ACC_W-1:0])
   );
 
   // ---------------- flash weight stream ----------------
@@ -267,8 +278,8 @@ module tt_um_msohair_tmac2c #(
   wire f_stop   = s_fstop | bist_go | bist_pin_go;
   wire x_next, x_pause;                    // RAM path: flash next/resume, flash pause
 
-  qspi_fetch #(.CHUNK(NBYTES)) u_fetch (
-      .clk(clk), .rst(rst),
+  qspi_fetch #(.CHUNK(NBYTES), .CHUNK_LO(NBYTES_LO)) u_fetch (
+      .clk(clk), .rst(rst), .chunk_lo(!f_r8),
       .start(s_fstart), .next(fc_fire | x_next), .stop(f_stop), .pause(x_pause),
       .page(m_ptr[23:8]), .div(f_div), .samp(f_samp), .quad_addr(f_ebh),
       .we(f_we), .waddr(f_waddr), .wbyte(f_wbyte),
@@ -435,7 +446,8 @@ module tt_um_msohair_tmac2c #(
   always @(posedge clk) begin
     if (rst || s_acc_rst || bist_go || bist_pin_go)
       any_rsat <= 1'b0;
-    else if (spi_active && rx_valid && have_op && op == OP_READ_A && idx < NOUT_B && (rs_hi || rs_lo))
+    else if (spi_active && rx_valid && have_op && (op == OP_READ_A || op == OP_READ_AH) && idx < NOUT_B
+             && (rs_hi || rs_lo))
       any_rsat <= 1'b1;
   end
 
@@ -444,7 +456,7 @@ module tt_um_msohair_tmac2c #(
   wire [7:0] status = {1'b1, bist_busy, bist_done, bist_pass,
                        illegal_seen, |sat_flags, any_rsat, 1'b1};
   wire [7:0] fstat  = {f_open, f_busy, f_ready, fc_pend, f_overrun, 3'b010};
-  wire [7:0] fcfg   = {3'b000, f_ebh, f_samp, f_div};
+  wire [7:0] fcfg   = {2'b00, f_r8, f_ebh, f_samp, f_div};
   // 0x00 after reset; TMAC2 answers 0xA3 with STATUS (bit 7 = 1): feature detect
   wire [7:0] astat  = {x_busy, x_init, x_err_div, x_err_stream, x_overrun, x_noinit, x_abort, x_blocked};
 
@@ -453,12 +465,13 @@ module tt_um_msohair_tmac2c #(
   reg [7:0] raw_byte, w_byte_out;
   integer j;
   always @* begin
-    rsel = idx[$clog2(ROWS):1];
+    rsel = idx[$clog2(ROWS_LO):1] + ((op == OP_READ_AH) ? ROWS_LO : 0);
     racc = acc_flat[rsel*ACC_W +: ACC_W];
     raw_byte = 8'd0;
     for (j = 0; j < NRAW_B; j = j + 1)
       if (idx == j)
-        raw_byte = acc_flat[(j / RAW_B) * ACC_W + (RAW_B - 1 - (j % RAW_B)) * 8 +: 8];
+        raw_byte = acc_flat[((j / RAW_B) + ((op == OP_READ_RH) ? ROWS_LO : 0)) * ACC_W
+                            + (RAW_B - 1 - (j % RAW_B)) * 8 +: 8];
     w_byte_out = 8'd0;
     for (j = 0; j < NW_B; j = j + 1)
       if (idx == j)
@@ -472,8 +485,8 @@ module tt_um_msohair_tmac2c #(
     if (!have_op) tx_byte = status;
     else case (op)
       OP_STATUS: tx_byte = (idx == 8'd0) ? sat_byte : status;
-      OP_READ_A: tx_byte = (idx >= NOUT_B) ? 8'd0 : idx[0] ? rsat16[7:0] : rsat16[15:8];
-      OP_READ_R: tx_byte = raw_byte;
+      OP_READ_A, OP_READ_AH: tx_byte = (idx >= NOUT_B) ? 8'd0 : idx[0] ? rsat16[7:0] : rsat16[15:8];
+      OP_READ_R, OP_READ_RH: tx_byte = raw_byte;
       OP_READ_W: tx_byte = w_byte_out;
       OP_READ_S: tx_byte = (idx == 8'd0) ? bist_sig[15:8] : (idx == 8'd1) ? bist_sig[7:0] : 8'd0;
       OP_FSTAT:  tx_byte = (idx == 8'd0) ? fstat : (idx == 8'd1) ? fcfg : 8'd0;

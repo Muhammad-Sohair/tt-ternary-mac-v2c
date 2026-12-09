@@ -43,10 +43,12 @@
 `default_nettype none
 
 module qspi_fetch #(
-    parameter CHUNK = 4                    // bytes per fetch = weight bytes per array load
+    parameter CHUNK    = 4,                // bytes per fetch = weight bytes per array load
+    parameter CHUNK_LO = CHUNK             // opt/r8: the fetch length while chunk_lo = 1
 ) (
     input  wire        clk,
     input  wire        rst,
+    input  wire        chunk_lo,           // opt/r8: 1 = CHUNK_LO bytes per fetch (FCFG R8 = 0)
 
     input  wire        start,
     input  wire        next,
@@ -89,8 +91,10 @@ module qspi_fetch #(
   reg        ebh_q;                        // this command is EBh
   reg [5:0]  bitn;                         // clocks left in S_CMD / S_DUMMY
   reg [2:0]  hcnt;                         // clk cycles left in this SCK phase
-  reg [3:0]  nib_out;                      // falling edges still to produce in S_DATA
-  reg [3:0]  nib_in;                       // nibbles still to capture
+  localparam NIB_W = $clog2(2 * CHUNK + 1);
+  reg [NIB_W-1:0] nib_out;                 // falling edges still to produce in S_DATA
+  reg [NIB_W-1:0] nib_in;                  // nibbles still to capture
+  wire [NIB_W-1:0] nib_len = chunk_lo ? 2 * CHUNK_LO : 2 * CHUNK;   // nibbles per fetch
   reg        hi_half;                      // next captured nibble is a high nibble
   reg [3:0]  hi_nib;
   reg [4:0]  evs;                          // evs[k]: a launching fall happened k clk ago
@@ -185,7 +189,7 @@ module qspi_fetch #(
         nib_in  <= nib_in - 4'd1;
         hi_half <= ~hi_half;
         if (hi_half) hi_nib <= in_q;
-        else waddr <= (waddr == CHUNK - 1) ? 0 : waddr + 1'b1;
+        else waddr <= (waddr == (chunk_lo ? CHUNK_LO - 1 : CHUNK - 1)) ? 0 : waddr + 1'b1;
       end
 
       case (state)
@@ -220,8 +224,8 @@ module qspi_fetch #(
             bitn <= bitn - 6'd1;
             if (bitn == 6'd1) begin        // this fall launched nibble 0
               state   <= S_DATA;
-              nib_out <= 2 * CHUNK - 1;
-              nib_in  <= 2 * CHUNK;
+              nib_out <= nib_len - 1'b1;
+              nib_in  <= nib_len;
               hi_half <= 1'b1;
             end
           end
@@ -240,8 +244,8 @@ module qspi_fetch #(
           // Resume the stream. The flash still drives the last nibble; the
           // next rise/fall pair launches the next one.
           state   <= S_DATA;
-          nib_out <= 2 * CHUNK;
-          nib_in  <= 2 * CHUNK;
+          nib_out <= nib_len;
+          nib_in  <= nib_len;
           hi_half <= 1'b1;
           hcnt    <= half;
         end else if (pause) begin
