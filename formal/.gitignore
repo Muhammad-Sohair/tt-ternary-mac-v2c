@@ -3,3 +3,4 @@ gen/
 tmac_*/
 sby_*.out
 !tmac_formal.v
+tmac/
