@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+# Track B item 3: unbounded proofs with abc pdr (IC3), OSS CAD Suite's SymbiYosys.
+#   python formal/gen_mut19.py            (once: the mutant #19 top for the mut19_* tasks)
+#   PATH=<oss-cad-suite>/bin:<oss-cad-suite>/lib:$PATH sby -f formal/tmac.sby <task>
+# Every register starts arbitrary; properties hold from one clk after the first synchronised reset on,
+# for any input sequence (formal/props_*.vh), or for a host within the SPI limit where the task says _spec.
+# *_free tasks drop that limit: they are controls and are expected to FAIL.
+
+[tasks]
+select
+tcem
+ebh
+resume
+lemma19_spec
+lemma19_free
+mut19_select_spec
+mut19_select_free
+
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+select:            read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+tcem:              read_verilog -formal -DP_TCEM -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+ebh:               read_verilog -formal -DP_EBH -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+resume:            read_verilog -formal -DP_RESUME -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+lemma19_spec:      read_verilog -formal -DP_LEMMA19 -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+lemma19_free:      read_verilog -formal -DP_LEMMA19 -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+mut19_select_spec: read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c_mut19.v qspi_fetch.v
+mut19_select_free: read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c_mut19.v qspi_fetch.v
+read_verilog -formal tmac_core.v tmac_dot_csa.v tmac_bist.v spi_slave.v trit_decoder.v psram_ctl.v
+lemma19_spec:      read_verilog -formal -DSPI_SPEC tmac_formal.v
+mut19_select_spec: read_verilog -formal -DSPI_SPEC tmac_formal.v
+select:            read_verilog -formal tmac_formal.v
+tcem:              read_verilog -formal tmac_formal.v
+ebh:               read_verilog -formal tmac_formal.v
+resume:            read_verilog -formal tmac_formal.v
+lemma19_free:      read_verilog -formal tmac_formal.v
+mut19_select_free: read_verilog -formal tmac_formal.v
+prep -top tmac_formal
+flatten
+memory_map
+# out-of-range selects (Verilog x = don't care) become x constants only in techmap: map first, then
+# make every x an unconstrained value (a sound over-approximation)
+techmap
+opt -fast
+async2sync
+setundef -anyseq
+
+[files]
+../src/tt_um_msohair_tmac2c.v
+../src/qspi_fetch.v
+../src/tmac_core.v
+../src/tmac_dot_csa.v
+../src/tmac_bist.v
+../src/spi_slave.v
+../src/trit_decoder.v
+../src/psram_ctl.v
+gen/tt_um_msohair_tmac2c_mut19.v
+props_top.vh
+props_qspi.vh
+tmac_formal.v

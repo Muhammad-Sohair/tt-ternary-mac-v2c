@@ -15,5 +15,16 @@ module tmac_formal (
       .ui_in(ui_in), .uo_out(uo_out), .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe),
       .ena(1'b1), .clk(clk), .rst_n(rst_n)
   );
+`ifdef SPI_SPEC
+  // Host SPI within the chip's limit (spi_slave.v, docs/info.md): f_SCK <= f_clk / 16, i.e. SCK holds each
+  // level for at least 8 clk. (ui_in[0] = SCK; CS_n and MOSI stay free.)
+  reg       fv_sck_q = 1'b0;
+  reg [3:0] fv_sck_age = 4'd15;              // clk since SCK last changed, saturating
+  always @(posedge clk) begin
+    fv_sck_q   <= ui_in[0];
+    fv_sck_age <= (ui_in[0] != fv_sck_q) ? 4'd0 : (fv_sck_age == 4'd15) ? 4'd15 : fv_sck_age + 4'd1;
+  end
+  always @* if (ui_in[0] != fv_sck_q) assume (fv_sck_age >= 4'd7);
+`endif
 endmodule
 `default_nettype wire
