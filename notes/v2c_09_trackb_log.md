@@ -291,7 +291,9 @@ steps, one setting each, for the owner to choose (none run):
 2. A PnR-only max fanout of 7 (as opt/cg-coarse's second run) for the five diode-induced fanout violations.
 3. RTL: duplicate the activation registers per half array (two copies of `a`, each feeding four rows) to
    halve the broadcast wire; an RTL change, so the C standard's RTL/GL work again.
-RTL evidence so far: unchanged A/v1/C suites pass with R8 = 0, test_r8 4/4; mutation (47) running.
+RTL evidence [VERIFIED]: unchanged A/v1/C suites pass with R8 = 0, test_r8 4/4; **mutation 47 (46 faults
++ control): 45 caught, survivors control #0 and #19** (equivalent, v2c_05); all 8 R8 mutants caught
+(`runs/r8_mut`).
 Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
 
 - Mistake (9 Dec): the R = 8 DSE row's first name contained "=" ("R = 8"), which `build_dse.py --extra
@@ -299,3 +301,42 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
   truncated `paper/data/dse.csv`, and that empty file went out in db9b2d9. Fixed in the next commit: the
   variant is "O4+O2, 8 rows (FCFG R8), m 2, 3x2", the table is rebuilt (26 rows), and rebuild.sh now writes
   a temp file and moves it only on success.
+
+### 66 MHz stretch (opt/clk66): verification
+
+- CI 48214774667 (644b2e4): gds, gl_test, precheck, viewer success; netlist md5 cc86b7c0… and zeroed GDS
+  4f4a477f… = O4+O2's again; **setup WS +1.191 ns** (max_ss), hold +0.098, skew 0.465, slew/cap/fanout 0,
+  DRC/LVS/antenna 0 [VERIFIED, `runs/CLK66_metrics.json`].
+- Local verification on its netlist and SDF at 15.152 ns (`runs/CLK66_clk66_p2a`, `_trilm*`) [VERIFIED]:
+  RTL test_c 12/12, test_float, test_reset, test_devkit 3/3, test_devkit_c; GL test_c 12/12, test_float,
+  test_reset, X scan clean; SDF max_ss/min_ff/nom_tt test_c 12/12 and test_float, 0 SDF errors/warnings;
+  TriLM 8 groups GL + SDF max_ss + SDF min_ff, 6Bh and EBh: 6/6 pass.
+- **Testbench defect found (mine)**: test.py's timing-window cases use 2.5 × CLK_NS as a synthetic delay;
+  at 15.152 ns that is 37.879999999999995 ns in floating point, which cocotb's Timer rejects ("Unable to
+  accurately represent … with the simulator precision of 1e-12"), so `test_flash_timing_windows` errored
+  at RTL and in all three SDF corners, and the mutation batch's control was "caught" (every shard: 0
+  survivors), i.e. that batch meant nothing. Fixed on opt/clk66 05598d6 (delays rounded to whole ps; at
+  60 MHz and 50 MHz the values are unchanged). Rerunning test.py (RTL, SDF × 3) and the full mutation batch
+  on 05598d6 with the 48214774667 netlist (`runs/CLK66_rerun`); the stale shard of the first batch was
+  stopped. Then full-matrix TriLM RTL. **Reproducible** [VERIFIED]: attempt 2 of 48214774667 success,
+  netlist md5 cc86b7c0… and zeroed GDS 4f4a477f… identical.
+- Rerun on 05598d6 [VERIFIED, `runs/CLK66_rerun`]: RTL test 14/14 (timing windows incl.), SDF max_ss /
+  min_ff / nom_tt test 14/14 each (0 SDF errors/warnings); GL test 14/14 (first batch, unaffected: it
+  runs the first 4 timing cases); **mutation 39: 37 caught, survivors control #0 and #19**. Remaining:
+  full-matrix TriLM RTL at 66 MHz (running).
+- Pad budget (unchanged, v2c_08): 3.5 ns setup margin at sample k = 2 with a 20 ns round trip (fails above
+  ~23.5 ns); SCK 33 MHz = the pad output limit. Status stays **explored** unless every check passes.
+
+### Item 3 status (9 Dec, 11:40)
+
+- PROVEN with abc pdr (unbounded, any input sequence after the first reset): P_SELECT, P_EBH, P_RESUME.
+- **Inconclusive after 3 h of PDR**: P_TCEM (RAM /CE low ≤ 400 clk; PDR reached frame 398 near the 400-clk
+  bound, `formal/sby_tcem_3h.out`) and P_LEMMA19 with the SPI-limit assumption (frame 57,
+  `formal/sby_lemma19_spec_3h.out`). Both were stopped by my 3-h `timeout`, which kills SymbiYosys without
+  a DONE line (why the watcher saw nothing). Restarted at 11:37 with a 12-h limit (owner: keep going).
+  Fallback if still open: split P_TCEM into small counters (SCK edges per /CE-low burst ≤ the longest
+  burst, divider never /16 while /CE is low, SCK phase length = 2^div clk) and give the #19 lemma helper
+  invariants for k-induction, as P_EBH needed.
+- Mutant "ptr skips a chunk's first byte" against P_RESUME: inconclusive at 20 min; the owner's one longer
+  retry (2 h) is running in the scratch copy. Its first start failed at once (the scratch copy lacked the
+  generated mutant-19 file the config now lists; no proof time spent), restarted 11:38.
