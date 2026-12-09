@@ -22,8 +22,8 @@ selected, so the RP2 can only reach the flash with another project selected: fla
 selects project 0 and drives the Pmod itself, flash_chip() hands the pins back and selects TMAC2.
 test/test_devkit.py runs this file against the RTL (S1, S3, F2-F5) and a bit-level W25Q model.
 
-The R stages (TMAC2C) use RAM A on the same Pmod. RAM-mode clock range: the RAM path runs at SCK 7.5,
-15 or 30 MHz, i.e. the project clock at 60 MHz (opt/clk60) with FCFG divider /8, /4 or /2 (the
+The R stages (TMAC2C) use RAM A on the same Pmod. RAM-mode clock range: the RAM path runs at SCK 8.25,
+16.5 or 33 MHz, i.e. the project clock at 66 MHz (opt/clk66) with FCFG divider /8, /4 or /2 (the
 APS6404L allows /CE low for at most 8 us, and the longest RAM burst is 40 SCK; the chip refuses RAM
 commands at /16). Below about 10 MHz project clock no divider is fast enough, so run_ram() raises the
 project clock to RAM_HZ and restores PROJECT_HZ afterwards. Everything in S and F works unchanged on
@@ -49,8 +49,8 @@ FL_DRIVE = 0xFF & ~(1 << FL_IO1)                                           # IO1
 OP_LOAD_FC, OP_FCFG, OP_FSTART, OP_FSTOP, OP_FSTAT = 0x22, 0x90, 0x91, 0x92, 0x93
 FCFG_RESET = 0x05               # sample 2 clk, SCK = clk/4
 OP_AWRITE, OP_ARUN, OP_AINIT, OP_ASTAT = 0xA0, 0xA1, 0xA2, 0xA3
-RAM_HZ = 60_000_000             # RAM-mode project clock: SCK 30 / 15 / 7.5 MHz at FCFG /2, /4, /8
-WINDOW_HZ = 60_000_000          # F4 sample-window clock = the design clock (TT SDK: RP2 sys 120 MHz, PWM /2)
+RAM_HZ = 66_000_000             # RAM-mode project clock: SCK 33 / 16.5 / 8.25 MHz at FCFG /2, /4, /8
+WINDOW_HZ = 66_000_000          # F4 sample-window clock = the design clock (TT SDK: RP2 sys 132 MHz, PWM /2)
 RAM_DIVS = (2, 1)               # /8 and /4 always; /2 only after F4 has found a sample delay that works
 FLASH_PAGE = 0x0001             # F2 image at 0x000100 (as in docs/info.md); F3, F4 at pages 0x0010, 0x0040:
                                 # each stage has its own 4 KB sector because fl_write erases whole sectors
@@ -244,7 +244,7 @@ def s7_streamed(tt, chunks=4, nvec=8, seed=3):
     return ok
 
 
-def s8_clock_sweep(tt, freqs=(1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 60_000_000)):
+def s8_clock_sweep(tt, freqs=(1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 60_000_000, 66_000_000)):
     """BIST at increasing project clocks: BIST runs entirely on-chip, so the highest
     passing frequency is the datapath's real Fmax at this board's voltage/temperature."""
     results = {}

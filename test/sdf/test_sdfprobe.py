@@ -13,7 +13,7 @@ async def sdf_probe(dut):
     dut.ena.value = 1; dut.ui_in.value = 0; dut.uio_in.value = 0; dut.rst_n.value = 0
     dut.clk.value = 0
     await Timer(100, "ns")
-    cocotb.start_soon(Clock(dut.clk, 16666, unit="ps", period_high=8333).start())   # 60 MHz (opt/clk60)
+    cocotb.start_soon(Clock(dut.clk, 15152, unit="ps", period_high=7576).start())   # 66 MHz (opt/clk66)
     cb = dut.user_project.clkbuf_0_clk
     ev = []
     for s, n in ((dut.clk, "clk"), (cb.A, "A"), (cb.X, "X"), (dut.user_project.clkbuf_1_0_0_clk.A, "L1.A")):

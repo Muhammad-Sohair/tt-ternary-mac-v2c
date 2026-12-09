@@ -27,9 +27,9 @@ from tmac_model import (ACC_MAX, ACC_MIN, BIST_ITERS, COLS, FLASH_ERASED, NBYTES
                         sat16_shift)
 
 HALF = 8                                   # clk cycles per SCK phase
-# Project clock period. opt/clk60: 16.666 ns (60.0024 MHz, the SDC CLOCK_PERIOD in src/config.json, so the
-# simulated clock is never slower than the constraint). TMAC_CLK_NS overrides it (e.g. 15.152 for 66 MHz).
-CLK_NS = float(os.environ.get("TMAC_CLK_NS", "16.666"))
+# Project clock period. opt/clk66: 15.152 ns (65.998 MHz, the SDC CLOCK_PERIOD in src/config.json; 66 MHz
+# exactly would be 15.1515 ns). TMAC_CLK_NS overrides it.
+CLK_NS = float(os.environ.get("TMAC_CLK_NS", "15.152"))
 CLK_PS = round(CLK_NS * 1000)
 GL = os.environ.get("GATES") == "yes"
 

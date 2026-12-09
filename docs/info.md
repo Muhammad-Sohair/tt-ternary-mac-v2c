@@ -4,8 +4,8 @@
 > TMAC2: every TMAC2 and v1 command and pin behaves exactly as in TMAC2 until one of the RAM opcodes
 > (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
 > Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
-> 50 MHz); not fabricated. This branch (`opt/clk60`) is the same RTL constrained and simulated at **60 MHz**
-> (clock period 16.666 ns); it is in verification, not signed off.
+> 50 MHz); not fabricated. This branch (`opt/clk66`) is the same RTL constrained and simulated at **66 MHz**
+> (clock period 15.152 ns); a stretch run, explored unless it passes every check.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
@@ -44,8 +44,8 @@ y = W·x then runs as: `FSTART page`, then for each row group: `CLEAR`, `LOAD_FC
 as the matching 4 weight bytes are in the array, then fetches the next 4 bytes while the host sends the next
 activations. `uo[1]` (FLASH_READY) is high when a chunk is loaded and waiting.
 
-The flash timing is calibratable: `FCFG` sets the SCK divider (clk/2, /4, /8, /16; reset /4 = 15 MHz at
-60 MHz) and the sample point (1–4 clk after the clock that drops SCK; reset 2 clk = 33 ns), to absorb the
+The flash timing is calibratable: `FCFG` sets the SCK divider (clk/2, /4, /8, /16; reset /4 = 16.5 MHz at
+66 MHz) and the sample point (1–4 clk after the clock that drops SCK; reset 2 clk = 30 ns), to absorb the
 pad and mux round trip on real silicon. FCFG bit 4 selects the flash read command for every stream open and
 re-open: 0 = Fast Read Quad Output (6Bh, 40 SCK to the first data, the reset value), 1 = Fast Read Quad I/O
 (EBh, 20 SCK: the address and mode bits M7–0 = FFh go out on IO0–IO3, which the chip releases 4 SCK before
@@ -64,8 +64,8 @@ and afterwards resumes it at the exact next byte, so ARUN, LOAD_FC and AWRITE ca
 
 - **AINIT first.** The RAM needs a reset (66h, 99h) after power-up; the chip refuses AWRITE/ARUN until
   AINIT has run (ASTAT NOINIT).
-- **Clock range for the RAM path: SCK 7.5–30 MHz** (FCFG divider /8, /4 or /2 at the 60 MHz project clock;
-  30 MHz needs the sample delay chosen in the flash window test). The RAM limits /CE low to 8 µs
+- **Clock range for the RAM path: SCK 8.25–33 MHz** (FCFG divider /8, /4 or /2 at the 66 MHz project clock;
+  33 MHz needs the sample delay chosen in the flash window test). The RAM limits /CE low to 8 µs
   (APS6404L Table 10, tCEM), so the chip refuses RAM commands at /16 (ASTAT DIV). One RAM write (a 38h command
   per byte, 16 SCK) takes about 70 clk at /4 and 140 clk at /8, against 128 clk for an SPI byte at the
   fastest host rate (f_SCK = f_clk/16): at /8 send AWRITE data with SPI SCK at most f_clk/24, or use /4 or
@@ -124,7 +124,7 @@ Reset takes effect 2 clocks after `rst_n` (synchroniser).
 4. Flash: write the same four bytes `F2 79 79 79` at flash address 0x000100 with the TT Flasher. Then
    `FSTART 00 01`, `CLEAR`, `LOAD_FC 01 02 03 04 05`, `READ_RAW`: row 0 = 15, rows 1–3 = 0. If the
    weights read back wrong (`READ_W`), try other `FCFG` settings: a slower divider first, then the sample delay.
-5. RAM A (same flash image as step 4, project clock 60 MHz, FCFG divider /4 or /8): `ASTAT` should read
+5. RAM A (same flash image as step 4, project clock 66 MHz, FCFG divider /4 or /8): `ASTAT` should read
    0x00. `AINIT`, then poll `ASTAT` until it reads 0x40 (INIT set, BUSY clear). `AWRITE 00 00 00 01 02 03
    04 05` stores the activations 1…5 at RAM address 0; poll `ASTAT` until BUSY = 0. Then `FSTART 00 01`,
    wait for `uo[1]` (FLASH_READY), `CLEAR`, `ARUN 00 00 00 00 01` (address 0, one chunk), poll `ASTAT`
