@@ -17,7 +17,7 @@ from cocotb.triggers import ClockCycles, RisingEdge, Timer
 from cocotb.utils import get_sim_time
 
 from psram_model import APS6404L_3SQR_SN, Psram, PsramTiming
-from test import (GL, OP_CLEAR, OP_FCFG, OP_FSTART, OP_FSTOP, OP_LOAD_FC, OP_LOAD_W,
+from test import (CLK_NS, GL, OP_CLEAR, OP_FCFG, OP_FSTART, OP_FSTOP, OP_LOAD_FC, OP_LOAD_W,
                   check_all, check_flash, fstat, image_at, rand_matrix, start, wait_ready, xfer)
 from tmac_model import (COLS, FLASH_ERASED, OP_AINIT, OP_ARUN, OP_ASTAT, OP_AWRITE, TMAC2C,
                         pack_acts, pack_stream)
@@ -626,7 +626,7 @@ async def test_c_ebh_matvec_all_dividers(dut):
         assert len(bus.f_cmds) - first > 1, f"div {div}: no re-open exercised"
         margins[div] = bus.min_release_margin
         # the release comes 4 SCK periods (2 x 2^div clk each) before the launching fall
-        assert margins[div] > 4 * 2 * 20 * (1 << div) - 20, f"div {div}: turnaround margin {margins[div]} ns"
+        assert margins[div] > 4 * 2 * CLK_NS * (1 << div) - CLK_NS, f"div {div}: turnaround margin {margins[div]} ns"
     assert bus.f_modes and all(mb >> 4 == 0xF for mb in bus.f_modes)
     dut._log.info("EBh turnaround: chip IO release to the flash's first launching fall, min ns per divider "
                   + ", ".join(f"/{2 << d}: {v:.1f}" for d, v in margins.items()))
