@@ -114,6 +114,7 @@ RUNS = [("test_c", []), ("test", ["COCOTB_TEST_FILTER=test_flash_"]), ("test_cg"
 if os.environ.get("MUT_ONLY_C"):
     RUNS = [("test_c", [])]
 only = sys.argv[1:]
+TIMEOUT_S = int(os.environ.get("MUT_TIMEOUT_S", "1800"))   # per module run (unmutated: < 7 min)
 for i, (name, f, old, new) in enumerate(M):
     if only and str(i) not in only:
         continue
@@ -124,12 +125,24 @@ for i, (name, f, old, new) in enumerate(M):
     try:
         caught = []
         for mod, extra in RUNS:
-            r = subprocess.run(["mingw32-make", f"COCOTB_TEST_MODULES={mod}"] + extra, cwd=ROOT / "test",
-                               env=env, capture_output=True, text=True, timeout=7200)
-            out = r.stdout + r.stderr
+            # A mutant can hang a test (e.g. a BIST that never finishes). subprocess.run's timeout kills only
+            # make; on Windows the simulator below it keeps the output pipes open and run() then waits for ever.
+            # So: Popen, and on timeout kill the whole tree (taskkill /T) and count the hang as caught. The
+            # unmutated design finishes every run here in minutes (TIMEOUT_S is far above that).
+            pr = subprocess.Popen(["mingw32-make", f"COCOTB_TEST_MODULES={mod}"] + extra, cwd=ROOT / "test",
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                out, _ = pr.communicate(timeout=TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(pr.pid)], capture_output=True)
+                try:
+                    out, _ = pr.communicate(timeout=60)
+                except subprocess.TimeoutExpired:
+                    out = ""
+                out = (out or "") + f"\nTIMEOUT after {TIMEOUT_S} s (process tree killed)"
             fails = re.findall(r"\*\* (\S+)\s+FAIL", out)
             if "FAIL=0" not in out:
-                msg = re.findall(r"(AssertionError: .*|PsramViolation: .*|Error: .*|error: .*)", out)
+                msg = re.findall(r"(TIMEOUT after .*|AssertionError: .*|PsramViolation: .*|Error: .*|error: .*)", out)
                 caught.append((mod, fails[:3], (msg[0] if msg else "no result: " + out[-160:].replace("\n", " "))[:160]))
         status = "CAUGHT" if caught else "SURVIVED"
         print(f"[{i:2d}] {status}: {name}")
