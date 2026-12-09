@@ -5,7 +5,9 @@
 > (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
 > Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
 > 50 MHz); not fabricated. This branch (`opt/clk66`) is the same RTL constrained and simulated at **66 MHz**
-> (clock period 15.152 ns); a stretch run, explored unless it passes every check.
+> (clock period 15.152 ns): identical netlist and layout; it passes every check of the same standard at 66 MHz
+> (CI 48214774667, 9 Dec 2026), with a 3.5 ns read-timing margin through the pads and SCK at the 33 MHz pad
+> limit; not fabricated.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
