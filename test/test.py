@@ -562,7 +562,8 @@ async def test_flash_matvec(dut):
 # 26 ns is the physical budget (20 ns pad/mux round trip + tCLQV 6 ns); the other two delays sit half
 # a clock away from a sample point (0.5 and 2.5 clk: 10 and 50 ns at 50 MHz, as before).
 TIMING_CASES = [(0, 0, 26.0), (0, 1, 26.0), (0, 2, 26.0), (1, 0, 26.0), (1, 1, 26.0),
-                (1, 3, 26.0), (3, 1, 26.0), (0, 0, 0.5 * CLK_NS), (1, 2, 2.5 * CLK_NS), (1, 1, 2.5 * CLK_NS)]
+                (1, 3, 26.0), (3, 1, 26.0), (0, 0, round(0.5 * CLK_NS, 3)), (1, 2, round(2.5 * CLK_NS, 3)),
+                (1, 1, round(2.5 * CLK_NS, 3))]   # whole ps: cocotb Timers reject 37.879999999999995 ns
 
 
 @cocotb.test()
