@@ -343,5 +343,7 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
   burst, divider never /16 while /CE is low, SCK phase length = 2^div clk) and give the #19 lemma helper
   invariants for k-induction, as P_EBH needed.
 - Mutant "ptr skips a chunk's first byte" against P_RESUME: inconclusive at 20 min; the owner's one longer
-  retry (2 h) is running in the scratch copy. Its first start failed at once (the scratch copy lacked the
+  retry (2 h limit) **refuted it**: abc pdr FAIL after 17 min 51 s, counterexample on the shadow-pointer
+  check (`fv_next == ptr`) [VERIFIED, scratch `formal/sby_mut_ptrskip_2h.out`]. So all three mutant
+  controls fail their property and the unmutated design passes. The retry ran in the scratch copy. Its first start failed at once (the scratch copy lacked the
   generated mutant-19 file the config now lists; no proof time spent), restarted 11:38.
