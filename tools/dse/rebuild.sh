@@ -11,4 +11,10 @@ python tools/dse/build_dse.py --art ../ci-artifacts --model paper/data/throughpu
   --extra "O4+O2+no-overfetch=NOPF_no-overfetch_run47986148636:tt-ternary-mac-v2c:opt/no-overfetch:7f1662b:47986148636:4:2:20:20:explored, not signed off (1 fanout violation; +897 um2 vs O2):O2 EBh re-open (20 SCK)" \
   --extra "O4+O2+O5, three chunks per RAM visit=O5_m3_run47993273237:tt-ternary-mac-v2c:opt/m3:86e0960:47993273237:4:3:20:20:explored, stopped (util 81.5 %, 16 slew violations; owner's rule):m=3 + O2" \
   --partial "O4+O2+O5, four chunks per RAM visit=tt-ternary-mac-v2c:opt/m4:02582e7:47993278001:4:4:20:20:84.591:explored, flow did not finish (detailed routing 226 violations at iteration 59 when the 6-h CI limit cancelled the job; values from runs/m4_gds_job.log):m=4 + O2" \
+  --power-for "O4+O2+coarse clock gating=../runs/power_ci_48216229376:48216229376" \
+  --extra "O4+O2 at 60 MHz (same netlist)=CLK60_clk60_run48211357530:tt-ternary-mac-v2c:opt/clk60:53c751b:48211357530:4:2:20:20:signed off (C standard at 60 MHz; netlist and layout identical to O4+O2; reproducible rerun); not fabricated:none" \
+  --extra "O4+O2 at 66 MHz (same netlist)=CLK66_clk66_run48214774667:tt-ternary-mac-v2c:opt/clk66:644b2e4:48214774667:4:2:20:20:${CLK66_STATUS:-explored (CI checks pass; pad read margin 3.5 ns; SCK at the 33 MHz pad limit)}:none" \
+  --extra "O4+O2+coarse clock gating=CG_cg-coarse_run48212272945:tt-ternary-mac-v2c:opt/cg-coarse:b9ac0cb:48212272945:4:2:20:20:explored, not signed off (1 fanout violation, an antenna diode on a fanout-8 net):O4+O2 (own RTL fit)" \
+  --extra "O4+O2+coarse clock gating, PnR max fanout 7=CG2_cg-coarse_run48218020317:tt-ternary-mac-v2c:opt/cg-coarse:5708d2e:48218020317:4:2:20:20:explored, stopped (new violation, gated-subtree clock-root fanout 16; util 78.8 %; owner's rule):O4+O2 (own RTL fit)" \
+  --extra "O4+O2+coarse clock gating at 60 MHz=CLK60CG_clk60-cg_run48221226400:tt-ternary-mac-v2c:opt/clk60-cg:b62f688:48221226400:4:2:20:20:explored (netlist of the gated run timed at 60 MHz; same fanout violation):none" \
   "$@" > paper/data/dse.csv

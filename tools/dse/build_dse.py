@@ -9,6 +9,7 @@ the identifiers (repo, branch, commit, run ID) and the design parameters R, m, r
 import argparse
 import csv
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -80,8 +81,12 @@ def main():
         f = rest.split(":")
         d, repo, br, com, run, R, m, ro, hd, st = f[:10]
         # optional 11th field: the throughput-model label for this row (default: C's, cycle-identical)
+        # ("none": leave the throughput columns blank, e.g. for a clock the model does not cover)
         lab = f[10] if len(f) > 10 else "C as signed off (6Bh, SPI RAM, m=2, R=4)"
-        hardened.append((name, d, repo, br, com, run, "2x2", int(R), int(m), int(ro), int(hd), lab, st))
+        info = Path(a.art) / d / "tt_submission/info.yaml"
+        tm = re.search(r'tiles:\s*"(\dx\d)"', info.read_text()) if info.exists() else None
+        hardened.append((name, d, repo, br, com, run, tm.group(1) if tm else "2x2", int(R), int(m), int(ro),
+                         int(hd), lab, st))
     for (v, d, repo, br, com, run, tiles, R, m, ro, hd, lab, st) in hardened:
         met = json.loads(subprocess.run([sys.executable, str(HERE / "flow_metrics.py"),
                                          str(Path(a.art) / d / "GDS_logs/runs/wokwi")],

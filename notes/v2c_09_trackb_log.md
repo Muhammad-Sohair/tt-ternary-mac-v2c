@@ -39,7 +39,15 @@ Models in `notes/v2c_08_trackb_models.md`.
   12/12, test_float, test_reset; **X scan clean** (5,352 nets, no X in 16 cycles, netlist md5 cc86b7c0…);
   **SDF max_ss / min_ff / nom_tt**: test 14/14, test_c 12/12, test_float at each, 0 SDF errors and 0
   warnings; **mutation** 39 (38 faults + control): 37 caught, survivors control #0 and #19 (equivalent,
-  v2c_05). Full-matrix TriLM RTL (6Bh and EBh, /2 /4 /8, A path, down_proj): running.
+  v2c_05). **Full-matrix TriLM RTL** at 60 MHz (`runs/CLK60_trilm_rtl`, `_ebh`): 512×512 q_proj at /2, /4,
+  /8, the A (LOAD_FC) path at /4 and down_proj (512×1280), with 6Bh and with EBh: 10/10 exact (512 outputs
+  each). Cycle counts equal the 50 MHz runs (e.g. /2 EBh 1,898,583 clk = `runs/o2_trilm_rtl`; /2 6Bh
+  2,190,343 = `runs/o2_trilm_rtl_6bh`): at 60 MHz q_proj /2 EBh takes 31.6 ms [CALCULATED: clk / 60 MHz].
+  Worst RAM /CE low at /8: 5.30 µs (< 8 µs tCEM).
+- **Status: O4+O2 at 60 MHz SIGNED OFF to the C standard (9 Dec)**, every check on its own netlist and SDF
+  at 16.666 ns. The design itself is unchanged (identical netlist and layout to O4+O2, 10fe28e/47983872481).
+  dse.csv row "O4+O2 at 60 MHz (same netlist)" added (`tools/dse/rebuild.sh`). No tag (tags need the
+  owner). Paper: draft change sent to the owner for approval only; the paper is unchanged.
 
 ### TT demo board clock (owner: "which frequencies can it generate exactly")
 
@@ -245,3 +253,13 @@ opt/cg-coarse 5708d2e: `PNR_SDC_FILE` = base SDC + `set_max_fanout 7`, `SIGNOFF_
   reset keeps R8, LOAD_W always wraps at 8, 42h/43h read rows 0-3, fetch length ignores R8, chunk address
   wraps at 8 with R8 = 0, BIST folds rows 4-7); test_r8 added to the mutation runs. Running (2 shards).
 - CI gds 48222134915 (74564ed, 3x2): running. Stop rule: > 78 % utilisation or any slew violation.
+
+### 60 MHz + coarse gating, opt/clk60-cg (owner: combine once item 2 is settled) [VERIFIED]
+
+opt/clk60-cg = opt/cg-coarse b9ac0cb (gating RTL, default flow, no PnR SDC) merged with opt/clk60 (b62f688,
+plus a datasheet status-line commit). CI 48221226400: gds, gl_test, precheck, viewer success; `runs/CLK60CG_metrics.json`,
+`runs/CLK60CG_compare.json`. Setup WS **+1.100 ns** at max_ss (+1.579 min_ss, +1.314 nom_ss), hold +0.095 ns
+(max_ff), util 76.82 %, slew 0 / cap 0 at every corner, DRC/LVS/antenna 0, **fanout 1: `fanout185/X` (8 gates
++ antenna diode), the same as the first gated run**: the netlist and layout are those of CI 48212272945 (see
+netlist md5 8ca24a52… and zeroed-GDS md5 f6d6e4c2… identical to 48212272945's), timed at 16.666 ns. Status: **explored** (fails the C standard on that fanout violation, as
+opt/cg-coarse).
