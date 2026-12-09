@@ -16,6 +16,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOP = "src/tt_um_msohair_tmac2c.v"
 QF = "src/qspi_fetch.v"
 PS = "src/psram_ctl.v"
+CORE = "src/tmac_core.v"
+SPI = "src/spi_slave.v"
 
 M = [
     # ---- control ----
@@ -94,6 +96,13 @@ M = [
     ("O2: reset does not clear the EBh bit", TOP, "f_ebh <= 1'b0;   // 6Bh after reset", "f_ebh <= f_ebh;   // 6Bh after reset"),
     ("O2: flash IO1 enable not routed to the pad", TOP,
      "r_io_oe[1] | f_io_oe[1], f_io_oe[0]", "r_io_oe[1], f_io_oe[0]"),
+    # ---- opt/cg-coarse: each clock-gate enable term is needed ----
+    ("CG: dot pipeline clock without compute", CORE, ".en(rst | compute), .gclk(clk_dot)", ".en(rst), .gclk(clk_dot)"),
+    ("CG: accumulator clock without compute_q", CORE, ".en(rst | acc_rst | compute_q)", ".en(rst | acc_rst)"),
+    ("CG: accumulator clock without acc_rst", CORE, ".en(rst | acc_rst | compute_q)", ".en(rst | compute_q)"),
+    ("CG: BIST clock without busy", TOP, ".en(rst | bist_busy | bist_go | bist_pin_go)", ".en(rst | bist_go | bist_pin_go)"),
+    ("CG: SPI datapath clock without stop", SPI, ".en(rst | start | stop | sck_rise", ".en(rst | start | sck_rise"),
+    ("CG: SPI datapath clock without SCK fall", SPI, "sck_rise | sck_fall | rx_valid)", "sck_rise | rx_valid)"),
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))
