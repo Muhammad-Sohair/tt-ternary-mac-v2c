@@ -322,8 +322,13 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
   netlist md5 cc86b7c0… and zeroed GDS 4f4a477f… identical.
 - Rerun on 05598d6 [VERIFIED, `runs/CLK66_rerun`]: RTL test 14/14 (timing windows incl.), SDF max_ss /
   min_ff / nom_tt test 14/14 each (0 SDF errors/warnings); GL test 14/14 (first batch, unaffected: it
-  runs the first 4 timing cases); **mutation 39: 37 caught, survivors control #0 and #19**. Remaining:
-  full-matrix TriLM RTL at 66 MHz (running).
+  runs the first 4 timing cases); **mutation 39: 37 caught, survivors control #0 and #19**.
+- Full-matrix TriLM RTL at 66 MHz [VERIFIED, `runs/CLK66_trilm_rtl`, `_ebh`]: 10/10 exact (q_proj /2 /4 /8,
+  A path, down_proj; 6Bh and EBh), cycle counts equal to 50/60 MHz; worst RAM /CE low 4.82 µs at /8.
+- **Status: O4+O2 at 66 MHz passes every check of the C standard (9 Dec)** on its own netlist and SDF at
+  15.152 ns (same netlist and layout as O4+O2). Silicon caveats, not checks: read-timing setup margin
+  3.5 ns at sample k = 2 with the 20 ns round trip (fails above ~23.5 ns; k = 3 needs rt_min ≥ 13.7 ns),
+  and SCK 33 MHz at the pad output limit. The owner decides whether it is labelled signed off.
 - Pad budget (unchanged, v2c_08): 3.5 ns setup margin at sample k = 2 with a 20 ns round trip (fails above
   ~23.5 ns); SCK 33 MHz = the pad output limit. Status stays **explored** unless every check passes.
 
