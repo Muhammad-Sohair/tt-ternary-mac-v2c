@@ -263,3 +263,33 @@ plus a datasheet status-line commit). CI 48221226400: gds, gl_test, precheck, vi
 + antenna diode), the same as the first gated run**: the netlist and layout are those of CI 48212272945 (see
 netlist md5 8ca24a52… and zeroed-GDS md5 f6d6e4c2… identical to 48212272945's), timed at 16.666 ns. Status: **explored** (fails the C standard on that fanout violation, as
 opt/cg-coarse).
+
+### Item 5: first hardening run (R = 8, m = 2, 3x2) → STOPPED by the owner's rule (slew violations)
+
+CI 48222134915 (opt/r8 74564ed, O4+O2's flow config at 3x2): gds, gl_test, precheck, viewer success.
+[VERIFIED, `runs/R8_metrics.json`, `runs/R8_compare.json`, artifacts `ci-artifacts/R8_r8_run48222134915`]
+
+| | value |
+|---|---|
+| die / std-cell / utilisation / GPL | 114,858 µm² / 81,755.9 µm² / **73.74 %** / 72.77 % (under the ~78 % line; model 73.0 %) |
+| setup WS | +1.089 ns max_ss, +1.504 nom_ss, +1.917 min_ss; ff/tt ≥ +10.3 ns |
+| hold WS | **+0.065 ns** (min_ff), +0.066 nom_ff, +0.067 max_ff, tt ≥ +0.269, ss ≥ +0.815 |
+| skew metric / flop latency spread (max_ss) | 0.455 / 0.286 ns |
+| **max-slew violations (pins)** | **max_ss 50, nom_ss 35, min_ss 21, max_tt 4**, other corners 0 |
+| max-cap / DRC / LVS / antenna | 0 / 0 / 0 / 0 |
+| max-fanout | 5, every one = 8 loads + 1-2 detailed-routing antenna diodes (`f_r8` 8 + 2; `fanout599/605/690`, `wire1285` 8 + 1); 67 diodes inserted (62 + 5) |
+
+Slew, max_ss: 50 pins on 10 nets. Worst four are activation registers driving the broadcast to all 8 rows'
+adder trees across the 3x2 die: `u_core.a[1][7]` (dfxtp_2, 3 loads, 1.274 ns, +0.524 over 0.75), `a[3][6]`
+(+0.382), `a[4][5]` (+0.269), `a[3][7]` (+0.033); then a nor3b_2 into one long-wire load (+0.316) and five
+logic nets of 5-7 loads (+0.001 to +0.096). B's lrc2 (8 rows, 3x2) had 4 slew pins on one net (+65 ps) with
+the design-repair slew margin at **40 %**; this run used O4+O2's 20 %.
+
+**Owner's rule (9 Dec): slew violations → stop and report.** m = 3 not run; no flow tuning. Candidate next
+steps, one setting each, for the owner to choose (none run):
+1. `DESIGN_REPAIR_MAX_SLEW_PCT` 40 (exactly B's lrc2 + the clock-root fix): repair targets a lower slew.
+2. A PnR-only max fanout of 7 (as opt/cg-coarse's second run) for the five diode-induced fanout violations.
+3. RTL: duplicate the activation registers per half array (two copies of `a`, each feeding four rows) to
+   halve the broadcast wire; an RTL change, so the C standard's RTL/GL work again.
+RTL evidence so far: unchanged A/v1/C suites pass with R8 = 0, test_r8 4/4; mutation (47) running.
+Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
