@@ -362,3 +362,26 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
    re-verify, one hardening run; full C standard only if clean. CTS_BALANCE_LEVELS: not now.
 5. Formal: let the 12-h proofs run; then the split/helper-invariant plan if still open.
 6. At most 10 concurrent CPU jobs. 7. Priority: paper → gating RTL fix → 8-row run → the rest.
+
+### Item 2 (owner's fourth round): energy share per gated group and the RTL fix
+
+Energy share per group [CALCULATED, `tools/power/cg_group_share.py` → `paper/data/cg_group_share.json`, from
+the ARUN-window reports of the same workflow, O4+O2 48004668229 vs gated 48216229376; the reports give class
+totals only, so: Sequential internal / 560 flops per flop (all dfxtp_2/dfrtp_2, clocked every cycle in
+O4+O2), the measured Clock-class drop (992.3 → 638.1 µW) split by gated flops; the group savings sum to
+842.0 µW against the measured 840.5 µW]:
+
+| group | flops | flops' share of ungated ARUN power | saving, % of ungated ARUN energy |
+|---|---|---|---|
+| accumulators + sat flags | 100 | 9.0 % | 15.3 % |
+| dot pipeline | 44 | 4.0 % | 6.7 % |
+| BIST | 48 | 4.3 % | 7.3 % |
+| host SPI datapath | 55 | 4.9 % | **8.4 %** |
+
+The SPI group saves ~8.4 % (> the owner's ~3 % line), so it is **split, not dropped**: spi_slave's own
+datapath (29 flops) keeps its ICG; the top's command registers (have_op, op, idx, w_ptr, s_data: 27 flops)
+get their own ICG `u_cg_cmd` (enable rst | stop | rx_valid; stop is now a spi_slave output). opt/cg-coarse:
+371669e reverts the PnR fanout-7 constraint (5708d2e), 3d2a41f is the split + 2 mutants (47 total, all
+patterns apply). RTL [VERIFIED, `runs/cg3_rtl`]: test 14/14, test_c 12/12, test_float, test_reset,
+test_devkit 3/3, test_devkit_c. Hardening run: CI 48250214986 (3d2a41f). Full C standard only if clean.
+- 8-row second run (slew margin 40 %): CI 48249648812 (opt/r8, started 07:09 UTC; 6-h limit 13:09 UTC).

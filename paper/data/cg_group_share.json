@@ -1,0 +1,43 @@
+{
+ "ungated_arun_W": 0.0022302974,
+ "gated_arun_W": 0.0013898087,
+ "measured_saving_W": 0.0008404887000000002,
+ "per_flop_seq_internal_uW": 2.006,
+ "mean_gated_duty": 0.015,
+ "clock_class_drop_uW": 354.1,
+ "groups": [
+  {
+   "group": "accumulators + flags",
+   "flops": 100,
+   "ungated_flop_power_uW": 200.6,
+   "ungated_share_pct": 9.0,
+   "est_saving_uW": 340.9,
+   "saving_pct_of_ungated_arun": 15.3
+  },
+  {
+   "group": "dot pipeline",
+   "flops": 44,
+   "ungated_flop_power_uW": 88.3,
+   "ungated_share_pct": 4.0,
+   "est_saving_uW": 150.0,
+   "saving_pct_of_ungated_arun": 6.7
+  },
+  {
+   "group": "BIST",
+   "flops": 48,
+   "ungated_flop_power_uW": 96.3,
+   "ungated_share_pct": 4.3,
+   "est_saving_uW": 163.6,
+   "saving_pct_of_ungated_arun": 7.3
+  },
+  {
+   "group": "host SPI datapath",
+   "flops": 55,
+   "ungated_flop_power_uW": 110.3,
+   "ungated_share_pct": 4.9,
+   "est_saving_uW": 187.5,
+   "saving_pct_of_ungated_arun": 8.4
+  }
+ ],
+ "sum_of_group_savings_uW": 842.0
+}
