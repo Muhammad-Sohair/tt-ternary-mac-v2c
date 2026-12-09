@@ -474,3 +474,16 @@ untried. dse.csv row added.
   mutation 45/46 faults, TriLM exact (full matrix RTL; GL and SDF, 6Bh and EBh). Energy: 230.9 pJ/MAC in the
   ARUN windows (−35.6 %), 322.4 pJ/MAC incl. bus wait (−35.9 %), same workflow as O4+O2. No tag (owner).
   Not in the paper (frozen; nothing new after 20 Dec without the owner's approval).
+- 8-row second run (owner's request, 9 Dec): resources and how it ended [VERIFIED, `tools/dse/run_resources.py`,
+  steps' process_stats.json]: CI 48249648812, 07:09:48 → 07:54:04 UTC (44 min), all four jobs success, ended
+  normally (no hang, no OOM, well inside the 6-h limit). Post-GPL repair (the step where C once peaked at 14 GiB
+  with the 40 % margin): 9.5 s, 383 MiB peak RSS (first run, 20 %: 9.3 s, 382 MiB). Peak RSS of the whole flow
+  2 GiB, in detailed routing (1,842 s; first run 3,146 s); post-GRT repair 109 s, 608 MiB. Sum of step
+  runtimes 2,122 s (first run 3,366 s). Recorded as **explored**; no further 8-row runs until the owner asks.
+- Stalled-shard re-check (owner, 9 Dec) [VERIFIED, every runs/*_driver.log with mutation jobs]: C (`p2a`), O4,
+  O4+O2, 60 MHz, 66 MHz (rerun) and 8-row batches: every shard finished with a result line per mutant, no
+  timeout, no empty result, no traceback. The longest, 8-row shard 0 (7,359 s), is 24 mutants × three modules
+  incl. test_r8 (~5 min each), not a stall. The only stalled shards were on opt/cg-coarse: the first gating
+  RTL's shard 2 (b9ac0cb, 17,585 s, stopped; that single-SPI-gate RTL is superseded and its mutation is not
+  claimed anywhere) and the split design's shard 2 (5,712 s and 11,009 s), now covered completely by the fixed
+  harness (`runs/CG3_mut2` + `runs/CG3_mut42`: 45/46 faults caught).
