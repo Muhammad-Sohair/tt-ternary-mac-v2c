@@ -157,13 +157,22 @@ module tmac_core #(
   always @(posedge clk) begin
     compute_q <= rst ? 1'b0 : compute;
     clear_q   <= clear;
+  end
+  // Clock gating (opt/cg-coarse): dot_q is only read in the cycle after a compute strobe, so it is
+  // clocked only in compute cycles (and during reset, so it leaves reset with known values, as before).
+  // The accumulators and sticky flags change only on reset, acc_rst or compute_q: their clock runs
+  // exactly then.
+  wire clk_dot, clk_acc;
+  tmac_icg u_cg_dot (.clk(clk), .en(rst | compute), .gclk(clk_dot));
+  tmac_icg u_cg_acc (.clk(clk), .en(rst | acc_rst | compute_q), .gclk(clk_acc));
+  always @(posedge clk_dot) begin
     for (rq = 0; rq < ROWS; rq = rq + 1) dot_q[rq] <= dot_flat[rq*DOT_W +: DOT_W];
   end
 
   // ---- saturating accumulate ----
   reg signed [ACC_W:0] sum;
   integer ra;
-  always @(posedge clk) begin
+  always @(posedge clk_acc) begin
     if (rst || acc_rst) begin
       for (ra = 0; ra < ROWS; ra = ra + 1) acc[ra] <= {ACC_W{1'b0}};
       sat_flags <= {ROWS{1'b0}};

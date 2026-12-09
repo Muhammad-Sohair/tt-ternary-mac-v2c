@@ -80,7 +80,7 @@ module tt_um_msohair_tmac2c #(
   wire rst = rst_sync[1];
 
   // ---------------- SPI ----------------
-  wire       miso, rx_valid, spi_start, spi_active;
+  wire       miso, rx_valid, spi_start, spi_active, spi_dclk;
   wire [7:0] rx_byte;
   reg  [7:0] tx_byte;
 
@@ -88,7 +88,7 @@ module tt_um_msohair_tmac2c #(
       .clk(clk), .rst(rst),
       .sck_in(ui_in[0]), .csn_in(ui_in[1]), .mosi_in(ui_in[2]),
       .miso(miso), .rx_byte(rx_byte), .rx_valid(rx_valid),
-      .tx_byte(tx_byte), .start(spi_start), .active(spi_active)
+      .tx_byte(tx_byte), .start(spi_start), .active(spi_active), .dp_clk(spi_dclk)
   );
 
   // ---------------- command decoder ----------------
@@ -155,27 +155,16 @@ module tt_um_msohair_tmac2c #(
     // written. Registered alongside the write, so it does not depend on CS_n.
     s_cmp <= s_ac_cmp;
     if (rst || !spi_active) begin
-      have_op <= 1'b0;
-      op      <= OP_STATUS;
-      idx     <= 8'd0;
-      w_ptr   <= 0;
       if (rst) begin
-        s_w_addr <= 0; s_a_addr <= 0; s_data <= 8'd0; s_cmp <= 1'b0; shift <= 5'd0;
+        s_w_addr <= 0; s_a_addr <= 0; s_cmp <= 1'b0; shift <= 5'd0;
         // /4 (12.5 MHz SCK), sampled 2 clk (40 ns) after the falling edge:
         // safe for a ~26 ns pad/mux round trip (notes/v2_02_flash_timing.md)
         f_div <= 2'd1; f_samp <= 2'd1; f_ebh <= 1'b0;   // 6Bh after reset: A/v1 behaviour unchanged
         m_ptr <= 24'd0; ar_n <= 16'd0;
       end
     end else if (rx_valid && !have_op && op_blocked) begin
-      have_op   <= 1'b1;
-      op        <= 8'hFF;              // refused: data bytes ignored, MISO = STATUS
-      idx       <= 8'd0;
-      a_blocked <= 1'b1;
+      a_blocked <= 1'b1;               // refused: op = FFh, data bytes ignored, MISO = STATUS
     end else if (rx_valid && !have_op) begin
-      have_op <= 1'b1;
-      op      <= rx_byte;
-      idx     <= 8'd0;
-      w_ptr   <= 0;
       case (rx_byte)
         OP_CMP:     s_cmp <= ~bist_busy;
         OP_CMP_CLR: begin s_cmp <= ~bist_busy; s_clr <= 1'b1; end
@@ -186,13 +175,10 @@ module tt_um_msohair_tmac2c #(
         default: ;
       endcase
     end else if (rx_valid) begin
-      if (idx != 8'hFF) idx <= idx + 8'd1;
-      s_data <= rx_byte;
       case (op)
         OP_LOAD_W: begin
           s_w_we   <= ~bist_busy;
           s_w_addr <= w_ptr;
-          w_ptr    <= (w_ptr == NBYTES - 1) ? 0 : w_ptr + 1'b1;
         end
         OP_SHIFT: if (idx == 8'd0) shift <= rx_byte[4:0];
         OP_LOAD_A, OP_LOAD_AC, OP_LOAD_FC: begin
@@ -222,6 +208,28 @@ module tt_um_msohair_tmac2c #(
     end
   end
 
+  // Command registers (opt/cg-coarse: split out of the block above, same next-state functions). They
+  // change only on reset, in the first cycle with CS_n high (cleared; they then stay cleared while CS_n
+  // is high) and on rx_valid, so they run on the SPI datapath's gated clock, which covers those cycles.
+  always @(posedge spi_dclk) begin
+    if (rst || !spi_active) begin
+      have_op <= 1'b0;
+      op      <= OP_STATUS;
+      idx     <= 8'd0;
+      w_ptr   <= 0;
+      if (rst) s_data <= 8'd0;
+    end else if (rx_valid && !have_op) begin
+      have_op <= 1'b1;
+      op      <= op_blocked ? 8'hFF : rx_byte;
+      idx     <= 8'd0;
+      if (!op_blocked) w_ptr <= 0;
+    end else if (rx_valid) begin
+      if (idx != 8'hFF) idx <= idx + 8'd1;
+      s_data <= rx_byte;
+      if (op == OP_LOAD_W) w_ptr <= (w_ptr == NBYTES - 1) ? 0 : w_ptr + 1'b1;
+    end
+  end
+
   // ---------------- BIST + mux onto the core ----------------
   wire             b_w_we, b_a_we, b_cmp, b_clr, bist_done, bist_pass;
   wire [WA_W-1:0]  b_w_addr;
@@ -237,12 +245,16 @@ module tt_um_msohair_tmac2c #(
   reg [2:0] bist_pin_s;
   always @(posedge clk) bist_pin_s <= rst ? 3'b000 : {bist_pin_s[1:0], ui_in[3]};
   wire bist_pin_go = (bist_pin_s[2:1] == 2'b01);
+  // Clock gating (opt/cg-coarse): the BIST engine changes state only on reset, while it runs, and on the
+  // start pulse; its clock runs only then (it is idle during every RAM and flash operation).
+  wire bist_clk;
+  tmac_icg u_cg_bist (.clk(clk), .en(rst | bist_busy | bist_go | bist_pin_go), .gclk(bist_clk));
 
   tmac_bist #(
       .ROWS(ROWS), .COLS(COLS), .ACC_W(ACC_W),
       .ITERS(BIST_ITERS), .SEED(BIST_SEED), .EXPECTED(BIST_EXPECTED)
   ) u_bist (
-      .clk(clk), .rst(rst), .go(bist_go | bist_pin_go),
+      .clk(bist_clk), .rst(rst), .go(bist_go | bist_pin_go),
       .busy(bist_busy), .done(bist_done), .pass(bist_pass), .signature(bist_sig),
       .w_we(b_w_we), .w_addr(b_w_addr), .a_we(b_a_we), .a_addr(b_a_addr),
       .data(b_data), .compute(b_cmp), .clear(b_clr), .acc_flat(acc_flat)
