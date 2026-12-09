@@ -262,4 +262,8 @@ module qspi_fetch #(
     end
   end
 
+`ifdef FORMAL
+`include "props_qspi.vh"   // Track B item 3 (opt/formal); never read by synthesis or simulation
+`endif
+
 endmodule

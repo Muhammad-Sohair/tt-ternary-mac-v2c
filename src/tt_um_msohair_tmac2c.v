@@ -501,4 +501,8 @@ module tt_um_msohair_tmac2c #(
 
   wire _unused = &{ena, ui_in[7:4], uio_in[7:6], uio_in[3], uio_in[0], 1'b0};
 
+`ifdef FORMAL
+`include "props_top.vh"   // Track B item 3 (opt/formal); never read by synthesis or simulation
+`endif
+
 endmodule
