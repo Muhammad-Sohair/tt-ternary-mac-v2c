@@ -4,7 +4,9 @@
 > TMAC2: every TMAC2 and v1 command and pin behaves exactly as in TMAC2 until one of the RAM opcodes
 > (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
 > Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
-> 50 MHz); not fabricated.
+> 50 MHz); not fabricated. This branch (`opt/cg-coarse`) adds coarse clock gating (five integrated clock gates:
+> accumulators, dot pipeline, BIST, SPI datapath, command registers); signed off to the same standard (CI
+> 48250214986, 9 Dec 2026), with -35.6 % energy per MAC in the compute windows; not fabricated.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
