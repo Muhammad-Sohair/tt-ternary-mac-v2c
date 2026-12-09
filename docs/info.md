@@ -4,7 +4,9 @@
 > TMAC2: every TMAC2 and v1 command and pin behaves exactly as in TMAC2 until one of the RAM opcodes
 > (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
 > Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
-> 50 MHz); not fabricated.
+> 50 MHz); not fabricated. This branch (`opt/r8`) has an 8-row array in 3x2 tiles: with FCFG bit 5 clear (the reset
+> value) it is that 4-row chip; with it set, chunks are 8 weight bytes for rows 0-7 (rows 4-7 read with 0x42/0x43).
+> In verification, not signed off.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
@@ -91,12 +93,14 @@ before the first SCK edge, and high ≥ 8 clk between frames.
 | 0x31 | CMP_CLR | acc = W·a |
 | 0x40 | READ_ACC | out: 4 × int16 `sat16(acc >>> shift)`, row 0 first, MSB first |
 | 0x41 | READ_RAW | out: 4 × 24-bit accumulators, MSB first |
+| 0x42 | READ_AH | (opt/r8) out: rows 4–7 as READ_ACC (zero while FCFG bit 5 has never been set since reset) |
+| 0x43 | READ_RH | (opt/r8) out: rows 4–7 as READ_RAW |
 | 0x50 | READ_W | out: 5 bytes of stored 2-bit codes (−1=11, 0=00, +1=01), 4 per byte, lowest index in LSBs |
 | 0x60 | BIST | start the self-test (busy for 384 clk); closes an open flash stream |
 | 0x61 | READ_SIG | out: 16-bit BIST signature, MSB first (expected 0xA97E) |
 | 0x70 | CLEAR | zero accumulators, SAT, RSAT, ILLEGAL, PEND and OVERRUN |
 | 0x80 | SHIFT | in: one byte, readout shift = bits 4:0 |
-| 0x90 | FCFG | in: one byte, bits 1:0 SCK divider (0 = /2 … 3 = /16), bits 3:2 sample delay − 1, bit 4 flash read command (0 = 6Bh, the reset value; 1 = EBh) |
+| 0x90 | FCFG | in: one byte, bits 1:0 SCK divider (0 = /2 … 3 = /16), bits 3:2 sample delay − 1, bit 4 flash read command (0 = 6Bh, the reset value; 1 = EBh), bit 5 R8 (opt/r8: 0 = 4 rows, 4-byte chunks and LOAD_W, the reset value; 1 = 8 rows, 8-byte chunks; change it with the stream closed) |
 | 0x91 | FSTART | in: two bytes, flash address bits 23:16 then 15:8; opens the stream and loads the first chunk |
 | 0x92 | FSTOP | close the stream (flash /CS high) |
 | 0x93 | FSTAT | out: fetch status, then config (`{000, ebh, samp, div}`, reset 0x05) |

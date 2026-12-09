@@ -35,8 +35,8 @@ M = [
     ("A: write address steps on every nibble", QF,
      "        if (hi_half) hi_nib <= in_q;\n        else waddr", "        if (hi_half) hi_nib <= in_q;\n        if (1'b1) waddr"),
     ("A: next chunk one nibble short", QF,
-     "          nib_out <= 2 * CHUNK;\n          nib_in  <= 2 * CHUNK;\n          hi_half <= 1'b1;\n          hcnt    <= half;\n        end else if (pause)",
-     "          nib_out <= 2 * CHUNK - 1;\n          nib_in  <= 2 * CHUNK;\n          hi_half <= 1'b1;\n          hcnt    <= half;\n        end else if (pause)"),
+     "          nib_out <= nib_len;\n          nib_in  <= nib_len;\n          hi_half <= 1'b1;\n          hcnt    <= half;\n        end else if (pause)",
+     "          nib_out <= nib_len - 1'b1;\n          nib_in  <= nib_len;\n          hi_half <= 1'b1;\n          hcnt    <= half;\n        end else if (pause)"),
     # ---- C: byte pointer and pause/resume (decision R1) ----
     ("C: resume at the page start, not the byte", QF,
      "wire [31:0] cmd_word = {CMD, ptr};", "wire [31:0] cmd_word = {CMD, ptr[23:8], 8'h00};"),
@@ -94,10 +94,22 @@ M = [
     ("O2: reset does not clear the EBh bit", TOP, "f_ebh <= 1'b0;   // 6Bh after reset", "f_ebh <= f_ebh;   // 6Bh after reset"),
     ("O2: flash IO1 enable not routed to the pad", TOP,
      "r_io_oe[1] | f_io_oe[1], f_io_oe[0]", "r_io_oe[1], f_io_oe[0]"),
+    # ---- opt/r8: the 8-row superset (FCFG bit 5) ----
+    ("R8: FCFG bit 5 ignored", TOP, "f_r8 <= rx_byte[5]; end", "f_r8 <= 1'b0; end"),
+    ("R8: reset does not clear R8", TOP, "f_r8 <= 1'b0;                                   // 4-row",
+     "f_r8 <= f_r8;                                   // 4-row"),
+    ("R8: LOAD_W always wraps at 8", TOP, "(w_ptr == (f_r8 ? NBYTES - 1 : NBYTES_LO - 1))", "(w_ptr == NBYTES - 1)"),
+    ("R8: READ_AH reads rows 0-3", TOP, "((op == OP_READ_AH) ? ROWS_LO : 0)", "0"),
+    ("R8: READ_RH reads rows 0-3", TOP, "((op == OP_READ_RH) ? ROWS_LO : 0)", "0"),
+    ("R8: fetch length ignores R8 (always 4 bytes)", TOP, ".chunk_lo(!f_r8)", ".chunk_lo(1'b1)"),
+    ("R8: chunk write address wraps at 8 with R8 = 0", QF,
+     "(waddr == (chunk_lo ? CHUNK_LO - 1 : CHUNK - 1))", "(waddr == CHUNK - 1)"),
+    ("R8: BIST folds rows 4-7 instead of 0-3", TOP, ".acc_flat(acc_flat[ROWS_LO*ACC_W-1:0])",
+     ".acc_flat(acc_flat[ROWS*ACC_W-1:ROWS_LO*ACC_W])"),
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))
-RUNS = [("test_c", []), ("test", ["COCOTB_TEST_FILTER=test_flash_"])]
+RUNS = [("test_c", []), ("test", ["COCOTB_TEST_FILTER=test_flash_"]), ("test_r8", [])]   # opt/r8: + test_r8
 if os.environ.get("MUT_ONLY_C"):
     RUNS = [("test_c", [])]
 only = sys.argv[1:]
