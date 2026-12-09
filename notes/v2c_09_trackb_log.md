@@ -454,3 +454,23 @@ untried. dse.csv row added.
   pass (0 SDF errors). `tools/regress.py --extra-module` adds a variant's own test module to the RTL/GL/SDF
   jobs. Full-matrix TriLM RTL (6Bh, EBh) running; mutation shard 2 (holds "BIST clock without busy", which
   hangs BIST until the harness timeout) still running.
+- Gating split, full-matrix TriLM RTL [VERIFIED, `runs/CG3_trilm_rtl`, `_ebh`]: 10/10 exact (q_proj /2 /4 /8, A path,
+  down_proj; 6Bh and EBh), cycle counts identical to O4+O2's (gating changes no cycle). Only mutation shard 2
+  remains for the C standard.
+- Mutation harness defect (found 9 Dec, 17:50; it also explains this morning's 5-h gating shard): mutate_c ran
+  each test module with `subprocess.run(..., timeout=7200)`; on a hang (mutant #42 "BIST clock without busy"
+  never finishes BIST) the timeout kills only make, the simulator keeps the output pipes open, and run() waits
+  for ever. Fixed on opt/cg-coarse (Popen + communicate(timeout), `taskkill /T` on timeout, a hang counts as
+  caught; timeout 30 min per run, the unmutated design needs < 7 min). The stuck shard was released (it had
+  recorded #2-#38: 10 caught, then stopped at #42); #0, #42 and #46 are rerun on the fixed harness
+  (`runs/CG3_mut42`).
+- Gating split, mutation complete [VERIFIED, `runs/CG3_mut2` (shards 0, 1, 3; shard 2's #2-#38) on harness
+  112765f, `runs/CG3_mut42` (#0, #42, #46) on 9cc2f58, which differs only in killing a hung run]: **47 entries
+  (46 faults + control), 45 caught, survivors #0 (control) and #19 (equivalent, v2c_05)**; all 8 clock-gate
+  mutants caught (#42 "BIST clock without busy" by the 30-min timeout: BIST never finishes).
+- **Status: O4+O2 + coarse clock gating (SPI gate split, opt/cg-coarse 3d2a41f, CI 48250214986) SIGNED OFF to
+  the C standard (9 Dec)**: clean sign-off at nine corners (slew/cap/fanout 0, setup +5.633, hold +0.095),
+  DRC/LVS/antenna/precheck clean, reproducible rerun, RTL/GL/SDF × 3 suites incl. test_cg, X scan clean,
+  mutation 45/46 faults, TriLM exact (full matrix RTL; GL and SDF, 6Bh and EBh). Energy: 230.9 pJ/MAC in the
+  ARUN windows (−35.6 %), 322.4 pJ/MAC incl. bus wait (−35.9 %), same workflow as O4+O2. No tag (owner).
+  Not in the paper (frozen; nothing new after 20 Dec without the owner's approval).
