@@ -195,10 +195,17 @@ def main():
     ap.add_argument("--set", default="p2a", choices=("p2a", "trilm"), help="p2a: regression; trilm: Phase 2B")
     ap.add_argument("--gl-groups", type=int, default=8)
     ap.add_argument("--env", action="append", default=[], help="KEY=VAL added to every job (e.g. TRILM_EBH=1)")
+    ap.add_argument("--extra-module", action="append", default=[],
+                    help="a variant's own test module (e.g. test_cg): adds rtl_, gl_ and sdf_<corner>_ jobs for it")
     a = ap.parse_args()
     a.out, a.netlist, a.sdf_dir = (str(Path(p).resolve()) for p in (a.out, a.netlist, a.sdf_dir))
     Path(a.out).mkdir(parents=True, exist_ok=True)
     jobs = job_list(a.mut_shards) if a.set == "p2a" else job_list_trilm(a.gl_groups)
+    for m in a.extra_module:
+        jobs.append(dict(name=f"rtl_{m}", level="rtl", module=m))
+        jobs.append(dict(name=f"gl_{m}", level="gl", module=m))
+        for c in CORNERS:
+            jobs.append(dict(name=f"sdf_{c[:6]}_{m}", level="sdf", corner=c, module=m, env={"GATES": "yes"}))
     if a.only:
         keep = set(a.only.split(","))
         jobs = [j for j in jobs if j["name"] in keep]

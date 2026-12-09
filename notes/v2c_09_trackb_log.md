@@ -423,3 +423,34 @@ Owner's rule (approved one run, no retry, no second setting): the slew violation
 explored and stopped**. The remaining slew is on the activation registers broadcasting to all eight rows'
 adder trees; the RTL option (two copies of the activation registers, four rows each) is the one left
 untried. dse.csv row added.
+- Gating split, power [VERIFIED, `runs/power_ci_48257488968`, same workflow, inputs signoff_run 48250214986,
+  src 3d2a41f, trilm_ebh 1; 4,096 MACs, busy windows equal to O4+O2's within 3 ns]: ARUN windows 1.438 mW,
+  **230.9 pJ/MAC (−35.6 % vs O4+O2's 358.3)**; whole window incl. bus wait **322.4 pJ/MAC (−35.9 % vs 503.1)**.
+  The single-SPI-gate version measured 223.3 / 311.0: the fifth ICG and its clock buffers cost ~7.6 pJ/MAC.
+- Gating split, TriLM 8 groups on its netlist: GL, SDF max_ss, SDF min_ff, 6Bh and EBh: 6/6 pass, SDF fully
+  annotated [VERIFIED, `runs/CG3_cg-coarse_trilm*`]. Regression (RTL/GL/SDF × 3, X scan, mutation 47) running.
+- Gating split, mutation (first batch, `runs/CG3_cg-coarse_p2a`): survivors #0 (control), #19 and **#43 "CG:
+  SPI datapath clock without stop"**. Cause: after the split, `stop` on spi_slave's gate only clears the bit
+  counter etc. at CS_n high, which matters only after a transaction aborted mid-byte; test.py's
+  `test_spi_abort_and_reset` drives exactly that but the mutation runs filtered test.py to `test_flash_`.
+  The fault is real (a stale bit count would misalign the next transaction). Harness fixed (opt/cg-coarse
+  7470870: filter `test_flash_|test_spi_abort`, testbench only); the whole batch of 47 is rerun on that
+  harness (`runs/CG3_mut2`).
+- Two more mistakes, mine, found by checking the rerun: (1) the `|` in COCOTB_TEST_FILTER is a pipe in
+  make's recipe shell, so 7470870's test.py runs produced no results and every mutant, #19 included,
+  counted as caught (rerun stopped; ae91861 used two entries); (2) test.py's abort test does not expose
+  #43 anyway: it raises CS_n with the last SCK fall, and that SCK-fall enable clears the bit counter in
+  the same cycle. New `test/test_cg.py` (112765f): aborts after 1, 4, 7 bits, SCK low for 4 phases, then
+  CS_n high; passes on the RTL, fails on #43 (next transaction misaligned). Harness check on four
+  mutants (`runs/CG3_mutcheck`): #0 survives, #1 caught, #19 survives, #43 caught. Full batch of 47
+  rerun with test_c + test.py flash tests + test_cg (`runs/CG3_mut2`).
+- Gating split, C-standard regression on its own netlist and SDF [VERIFIED, `runs/CG3_cg-coarse_p2a`]: RTL test
+  14/14, test_c 12/12, test_float, test_reset, test_devkit 3/3, test_devkit_c; unit GL test 14/14, test_c 12/12,
+  test_float, test_reset; **X scan clean** (5,433 nets, no X; gated clock nets included); SDF max_ss / min_ff /
+  nom_tt test 14/14, test_c 12/12, test_float, 0 SDF errors/warnings. Mutation: rerun on the fixed harness
+  running (shards 1 and 3 done: 12/12 and 10 caught + #19). Still to run: test_cg at GL and SDF, full-matrix
+  TriLM RTL.
+- Gating split: test_cg on its netlist [VERIFIED, `runs/CG3_testcg`]: RTL, unit GL, SDF max_ss / min_ff / nom_tt
+  pass (0 SDF errors). `tools/regress.py --extra-module` adds a variant's own test module to the RTL/GL/SDF
+  jobs. Full-matrix TriLM RTL (6Bh, EBh) running; mutation shard 2 (holds "BIST clock without busy", which
+  hangs BIST until the harness timeout) still running.
