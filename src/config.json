@@ -104,5 +104,7 @@
       }
     }
   },
-  "CTS_DISTANCE_BETWEEN_BUFFERS": 70
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 70,
+  "PNR_SDC_FILE": "dir::pnr.sdc",
+  "SIGNOFF_SDC_FILE": "dir::signoff.sdc"
 }
