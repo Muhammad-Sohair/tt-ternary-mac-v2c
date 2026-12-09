@@ -385,3 +385,41 @@ get their own ICG `u_cg_cmd` (enable rst | stop | rx_valid; stop is now a spi_sl
 patterns apply). RTL [VERIFIED, `runs/cg3_rtl`]: test 14/14, test_c 12/12, test_float, test_reset,
 test_devkit 3/3, test_devkit_c. Hardening run: CI 48250214986 (3d2a41f). Full C standard only if clean.
 - 8-row second run (slew margin 40 %): CI 48249648812 (opt/r8, started 07:09 UTC; 6-h limit 13:09 UTC).
+
+### Gating with the SPI gate split (opt/cg-coarse 3d2a41f): CI 48250214986 CLEAN (9 Dec)
+
+[VERIFIED, `runs/CG3_metrics.json`, `runs/CG3_compare.json`] gds, gl_test, precheck, viewer success; 5 ×
+dlclkp_1. Util **77.34 %** (GPL 76.49 %), std-cell 56,121.3 µm²; setup WS +5.633 ns (max_ss), +5.802 nom_ss,
++5.989 min_ss; hold WS +0.095 (max_ff), +0.096 nom/min_ff, tt ≥ +0.299, ss ≥ +0.839; **slew 0 / cap 0 /
+fanout 0 at every corner**; DRC/LVS/antenna 0; 12 DRT antenna diodes, largest diode-net load 7; skew metric
+1.428 ns (clock-gating checks, as before), flop latency spread 0.445 ns at max_ss (O4+O2 0.264).
+Owner's rule: clean → full C standard on this netlist (md5 30fc2d46…): local regression and TriLM
+(`runs/CG3_cg-coarse_*`, 6 + 2 jobs), CI attempt 2 for reproducibility, power run 48255048895 (same workflow,
+src 3d2a41f) for the before/after pJ/MAC; full-matrix TriLM RTL after the regression.
+- Mistake (9 Dec): power run 48255048895 failed at its first step ("no valid artifacts found to download"):
+  I dispatched it while attempt 2 of 48250214986 (the reproducibility rerun) was in progress, and the
+  download resolved to that attempt, which had no artifacts yet. Nothing was measured; re-dispatched,
+  unchanged, after attempt 2 completes.
+- Gating split, reproducible [VERIFIED]: attempt 2 of 48250214986 success; netlist md5 30fc2d46… and zeroed
+  GDS md5 e298d35c… identical to attempt 1. Power re-dispatched after attempt 2: run 48257488968.
+
+### Item 5, second run (slew margin 40 %): CI 48249648812 → still slew violations; item 5 stops (9 Dec)
+
+[VERIFIED, `runs/R8B_metrics.json`, `runs/R8B_compare.json`] opt/r8, one setting changed from the first run:
+`DESIGN_REPAIR_MAX_SLEW_PCT` 20 → 40 (= B's lrc2 + the clock-root fix). gds, gl_test, precheck, viewer
+success; **44 min** wall time (07:09 → 07:54 UTC), post-GPL repair 9.6 s: no hang, no OOM.
+
+| | first run (20 %) | second run (40 %) |
+|---|---|---|
+| utilisation / std-cell | 73.74 % / 81,755.9 µm² | 74.59 % / 82,705.6 µm² |
+| setup WS max_ss / hold WS worst | +1.089 / +0.065 ns | +0.986 / +0.099 ns |
+| max-slew pins max_ss / nom_ss / min_ss / max_tt | 50 / 35 / 21 / 4 | **15 / 8 / 8 / 0** |
+| worst slew (max_ss) | +0.524 ns, `u_core.a[1][7]` | +0.336 ns, `u_core.a[3][6]` (then `a[1][6]` +0.274) |
+| max-fanout (all from DRT antenna diodes) | 5 | 4 (`load_slew493` 6 + 6 diodes; `wire1393` 8 + 2; `fanout759` 8 + 1; `wire1332` 6 + 3) |
+| DRT diodes | 67 | 79 |
+| cap / DRC / LVS / antenna | 0 | 0 |
+
+Owner's rule (approved one run, no retry, no second setting): the slew violations remain, so **item 5 is
+explored and stopped**. The remaining slew is on the activation registers broadcasting to all eight rows'
+adder trees; the RTL option (two copies of the activation registers, four rows each) is the one left
+untried. dse.csv row added.

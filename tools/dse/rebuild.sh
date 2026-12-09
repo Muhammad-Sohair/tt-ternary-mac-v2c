@@ -18,4 +18,5 @@ python tools/dse/build_dse.py --art ../ci-artifacts --model paper/data/throughpu
   --extra "O4+O2+coarse clock gating, PnR max fanout 7=CG2_cg-coarse_run48218020317:tt-ternary-mac-v2c:opt/cg-coarse:5708d2e:48218020317:4:2:20:20:explored, stopped (new violation, gated-subtree clock-root fanout 16; util 78.8 %; owner's rule):O4+O2 (own RTL fit)" \
   --extra "O4+O2+coarse clock gating at 60 MHz=CLK60CG_clk60-cg_run48221226400:tt-ternary-mac-v2c:opt/clk60-cg:b62f688:48221226400:4:2:20:20:explored (netlist of the gated run timed at 60 MHz; same fanout violation):none" \
   --extra "O4+O2, 8 rows (FCFG R8), m 2, 3x2=R8_r8_run48222134915:tt-ternary-mac-v2c:opt/r8:74564ed:48222134915:8:2:20:20:explored, stopped (slew violations, 50 pins at max_ss; 5 fanout from antenna diodes; owner's rule):none" \
+  --extra "O4+O2, 8 rows (FCFG R8), m 2, 3x2, slew margin 40 %=R8B_r8_run48249648812:tt-ternary-mac-v2c:opt/r8:45ab689:48249648812:8:2:20:20:explored, stopped (15 slew pins at max_ss on activation broadcast nets; 4 fanout from antenna diodes; owner's rule):none" \
   "$@" > paper/data/dse.csv.tmp && mv paper/data/dse.csv.tmp paper/data/dse.csv   # never truncate on failure
