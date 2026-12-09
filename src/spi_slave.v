@@ -32,7 +32,7 @@ module spi_slave (
     input  wire [7:0] tx_byte,
     output wire       start,
     output wire       active,
-    output wire       dp_clk       // gated clk for the command registers that follow rx_valid (top)
+    output wire       stop         // one cycle: the first clk with CS_n high again (top's command registers)
 );
 
   reg [2:0] sck_s, csn_s;
@@ -63,7 +63,8 @@ module spi_slave (
   // the first cycle with CS_n high again (stop: bit_cnt, rx_shift, load_tx return to 0; after that they
   // stay 0 while CS_n is high), on an SCK edge, or to clear the rx_valid pulse. The synchronisers above
   // stay on clk.
-  wire stop = (csn_s[2:1] == 2'b01);
+  assign stop = (csn_s[2:1] == 2'b01);
+  wire dp_clk;
   tmac_icg u_cg_dp (.clk(clk), .en(rst | start | stop | sck_rise | sck_fall | rx_valid), .gclk(dp_clk));
 
   always @(posedge dp_clk) begin

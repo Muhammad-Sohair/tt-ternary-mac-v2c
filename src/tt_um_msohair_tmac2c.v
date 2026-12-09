@@ -80,7 +80,7 @@ module tt_um_msohair_tmac2c #(
   wire rst = rst_sync[1];
 
   // ---------------- SPI ----------------
-  wire       miso, rx_valid, spi_start, spi_active, spi_dclk;
+  wire       miso, rx_valid, spi_start, spi_active, spi_stop, cmd_clk;
   wire [7:0] rx_byte;
   reg  [7:0] tx_byte;
 
@@ -88,7 +88,7 @@ module tt_um_msohair_tmac2c #(
       .clk(clk), .rst(rst),
       .sck_in(ui_in[0]), .csn_in(ui_in[1]), .mosi_in(ui_in[2]),
       .miso(miso), .rx_byte(rx_byte), .rx_valid(rx_valid),
-      .tx_byte(tx_byte), .start(spi_start), .active(spi_active), .dp_clk(spi_dclk)
+      .tx_byte(tx_byte), .start(spi_start), .active(spi_active), .stop(spi_stop)
   );
 
   // ---------------- command decoder ----------------
@@ -209,9 +209,11 @@ module tt_um_msohair_tmac2c #(
   end
 
   // Command registers (opt/cg-coarse: split out of the block above, same next-state functions). They
-  // change only on reset, in the first cycle with CS_n high (cleared; they then stay cleared while CS_n
-  // is high) and on rx_valid, so they run on the SPI datapath's gated clock, which covers those cycles.
-  always @(posedge spi_dclk) begin
+  // change only on reset, in the first cycle with CS_n high (spi_stop: cleared; they then stay cleared
+  // while CS_n is high) and on rx_valid. Their own clock gate (owner, 9 Dec: the SPI group split in two, so
+  // neither gated subtree is large; it was one ICG for 55 flops, whose CTS root drove 16 loads).
+  tmac_icg u_cg_cmd (.clk(clk), .en(rst | spi_stop | rx_valid), .gclk(cmd_clk));
+  always @(posedge cmd_clk) begin
     if (rst || !spi_active) begin
       have_op <= 1'b0;
       op      <= OP_STATUS;

@@ -102,6 +102,8 @@ M = [
     ("CG: accumulator clock without acc_rst", CORE, ".en(rst | acc_rst | compute_q)", ".en(rst | compute_q)"),
     ("CG: BIST clock without busy", TOP, ".en(rst | bist_busy | bist_go | bist_pin_go)", ".en(rst | bist_go | bist_pin_go)"),
     ("CG: SPI datapath clock without stop", SPI, ".en(rst | start | stop | sck_rise", ".en(rst | start | sck_rise"),
+    ("CG: command-register clock without stop", TOP, ".en(rst | spi_stop | rx_valid)", ".en(rst | rx_valid)"),
+    ("CG: command-register clock without rx_valid", TOP, ".en(rst | spi_stop | rx_valid)", ".en(rst | spi_stop)"),
     ("CG: SPI datapath clock without SCK fall", SPI, "sck_rise | sck_fall | rx_valid)", "sck_rise | rx_valid)"),
 ]
 
