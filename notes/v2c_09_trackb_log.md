@@ -293,3 +293,9 @@ steps, one setting each, for the owner to choose (none run):
    halve the broadcast wire; an RTL change, so the C standard's RTL/GL work again.
 RTL evidence so far: unchanged A/v1/C suites pass with R8 = 0, test_r8 4/4; mutation (47) running.
 Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
+
+- Mistake (9 Dec): the R = 8 DSE row's first name contained "=" ("R = 8"), which `build_dse.py --extra
+  name=...` splits on (the same slip as in v2c_07); the rebuild failed after `rebuild.sh` had already
+  truncated `paper/data/dse.csv`, and that empty file went out in db9b2d9. Fixed in the next commit: the
+  variant is "O4+O2, 8 rows (FCFG R8), m 2, 3x2", the table is rebuilt (26 rows), and rebuild.sh now writes
+  a temp file and moves it only on success.
