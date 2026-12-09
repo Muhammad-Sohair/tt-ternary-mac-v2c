@@ -8,7 +8,7 @@ power-on X in gate-level simulation forever (v2c_05: a_ptr[0] in run 41888474394
 run 41902595956).
 
 Method: every input is driven to a defined value (ui_in = 0, uio_in = 0, ena = 1), rst_n is held low for
-XSCAN_RESET_CYCLES clocks at 50 MHz, then released. On each of the first XSCAN_CYCLES clocks after the
+XSCAN_RESET_CYCLES clocks at the project clock (60 MHz), then released. On each of the first XSCAN_CYCLES clocks after the
 release, 1 ns before the next rising edge, every named net of the design's top module is read; the test
 fails if any bit is X or Z. With GATES=yes the top module is the flat netlist (cell instances are not
 entered: their outputs are the netlist's nets). At RTL every module of the hierarchy is scanned.
@@ -31,7 +31,7 @@ from cocotb.triggers import ClockCycles, ReadOnly, RisingEdge, Timer
 GL = os.environ.get("GATES") == "yes"
 SCAN_CYCLES = int(os.environ.get("XSCAN_CYCLES", "16"))
 RESET_CYCLES = int(os.environ.get("XSCAN_RESET_CYCLES", "10"))
-PERIOD_NS = 20
+CLK_PS = round(float(os.environ.get("TMAC_CLK_NS", "16.666")) * 1000)   # as test.CLK_NS (opt/clk60: 60 MHz)
 
 
 def collect_nets(top):
@@ -54,7 +54,7 @@ def x_bits(handle):
 
 @cocotb.test()
 async def test_post_reset_x_scan(dut):
-    cocotb.start_soon(Clock(dut.clk, PERIOD_NS, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, CLK_PS, unit="ps", period_high=CLK_PS // 2).start())
     dut.ena.value = 1
     dut.ui_in.value = 0
     dut.uio_in.value = 0
@@ -75,7 +75,7 @@ async def test_post_reset_x_scan(dut):
     dut.rst_n.value = 1
     for cycle in range(1, SCAN_CYCLES + 1):
         await RisingEdge(dut.clk)
-        await Timer(PERIOD_NS - 1, unit="ns")
+        await Timer(CLK_PS - 1000, unit="ps")
         await ReadOnly()
         bad = []
         for h in nets:

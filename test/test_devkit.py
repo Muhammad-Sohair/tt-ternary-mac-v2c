@@ -275,7 +275,8 @@ class FakeTT:
 async def _restart_clock(tt, hz):
     if tt.clk_task is not None:
         tt.clk_task.stop()
-    tt.clk_task = Clock(tt.dut.clk, round(1e9 / hz), unit="ns")
+    ps = round(1e12 / hz)                       # 60 MHz: 16,667 ps (odd: give the high phase explicitly)
+    tt.clk_task = Clock(tt.dut.clk, ps, unit="ps", period_high=ps // 2)
     tt.clk_task.start()
 
 
@@ -285,7 +286,7 @@ async def _stop_clock(tt):
     tt.clk_task = None
 
 
-def expected_window(t_valid, t_hold=2.0, clk_ns=20):
+def expected_window(t_valid, t_hold=2.0, clk_ns=1e9 / B.WINDOW_HZ):
     """The timing budget of notes/v2_02 (as in test.TIMING_CASES): sample at (samp+1) clk after
     the SCK fall; good if the data is valid by then and the next fall has not replaced it."""
     return {(d, s): t_valid <= (s + 1) * clk_ns < (2 << d) * clk_ns + t_hold
@@ -333,7 +334,7 @@ async def test_devkit_s_stages(dut):
 @cocotb.test()
 async def test_devkit_flash_stages(dut):
     """F1-F5 end to end: QE found clear stops the run; set_qe=True sets it; then programming,
-    the flash hand example, random matvecs at every divider, the 50 MHz sample window (which must
+    the flash hand example, random matvecs at every divider, the sample window at B.WINDOW_HZ (which must
     match the timing budget for the model's t_valid = 26 ns), and FSTOP/BIST closing the stream."""
     tt, w25q, flash = await board(dut, qe=False)
 
