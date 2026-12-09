@@ -22,7 +22,7 @@ class Clk:
         self.dut, self.c = dut, None
 
     def on(self):
-        self.c = Clock(self.dut.clk, 20, unit="ns")
+        self.c = Clock(self.dut.clk, A.CLK_PS, unit="ps", period_high=A.CLK_PS // 2)
         self.c.start()
 
     def off(self):

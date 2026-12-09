@@ -27,6 +27,10 @@ from tmac_model import (ACC_MAX, ACC_MIN, BIST_ITERS, COLS, FLASH_ERASED, NBYTES
                         sat16_shift)
 
 HALF = 8                                   # clk cycles per SCK phase
+# Project clock period. opt/clk60: 16.666 ns (60.0024 MHz, the SDC CLOCK_PERIOD in src/config.json, so the
+# simulated clock is never slower than the constraint). TMAC_CLK_NS overrides it (e.g. 15.152 for 66 MHz).
+CLK_NS = float(os.environ.get("TMAC_CLK_NS", "16.666"))
+CLK_PS = round(CLK_NS * 1000)
 GL = os.environ.get("GATES") == "yes"
 
 OP_STATUS, OP_LOAD_W, OP_LOAD_A, OP_LOAD_AC = 0x00, 0x10, 0x20, 0x21
@@ -59,7 +63,7 @@ def uo_bit(dut, bit):
 
 
 async def start(dut):
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())   # 50 MHz
+    cocotb.start_soon(Clock(dut.clk, CLK_PS, unit="ps", period_high=CLK_PS // 2).start())
     dut.ena.value = 1
     dut.uio_in.value = 0
     _ui["v"] = 0b0010
@@ -544,7 +548,7 @@ async def test_flash_matvec(dut):
     flash = FlashModel(dut, image)
     m = TMAC2(image)
     for div in divs:
-        samp = 1 if div < 3 else 3                # 40 ns, or 80 ns at /16
+        samp = 1 if div < 3 else 3                # 2 clk, or 4 clk at /16
         await xfer(dut, [OP_FCFG, samp << 2 | div])
         m.f_div, m.f_samp = div, samp
         for W, pg in plan:
@@ -553,10 +557,12 @@ async def test_flash_matvec(dut):
     assert [c for c, _ in flash.commands] == [0x6B] * len(flash.commands)
 
 
-# (div, samp, t_valid ns): sample time = (samp+1)*20 ns after the clock that drops SCK.
+# (div, samp, t_valid ns): sample time = (samp+1) clk after the clock that drops SCK.
 # It must be >= t_valid and < one SCK period + t_hold (2 ns), or the garbage is sampled.
+# 26 ns is the physical budget (20 ns pad/mux round trip + tCLQV 6 ns); the other two delays sit half
+# a clock away from a sample point (0.5 and 2.5 clk: 10 and 50 ns at 50 MHz, as before).
 TIMING_CASES = [(0, 0, 26.0), (0, 1, 26.0), (0, 2, 26.0), (1, 0, 26.0), (1, 1, 26.0),
-                (1, 3, 26.0), (3, 1, 26.0), (0, 0, 10.0), (1, 2, 50.0), (1, 1, 50.0)]
+                (1, 3, 26.0), (3, 1, 26.0), (0, 0, 0.5 * CLK_NS), (1, 2, 2.5 * CLK_NS), (1, 1, 2.5 * CLK_NS)]
 
 
 @cocotb.test()
@@ -567,8 +573,8 @@ async def test_flash_timing_windows(dut):
     rng = random.Random(5)
     data = [rng.randrange(243) for _ in range(NBYTES)]
     for div, samp, t_valid in (TIMING_CASES if not GL else TIMING_CASES[:4]):
-        period = (2 << div) * 20.0
-        expect = t_valid <= (samp + 1) * 20.0 < period + 2.0
+        period = (2 << div) * CLK_NS
+        expect = t_valid <= (samp + 1) * CLK_NS < period + 2.0
         flash = FlashModel(dut, image_at(1, data), t_valid=t_valid, seed=div * 7 + samp)
         m = TMAC2(image_at(1, data))
         await xfer(dut, [OP_FSTOP])
@@ -579,7 +585,7 @@ async def test_flash_timing_windows(dut):
         m.fstart(1)
         ok = await read_codes(dut) == m.weight_codes()
         flash.task.cancel()
-        assert ok == expect, (f"div {div} samp {samp} t_valid {t_valid}: read {'ok' if ok else 'bad'}, "
+        assert ok == expect, (f"div {div} samp {samp} t_valid {t_valid:.2f}: read {'ok' if ok else 'bad'}, "
                               f"budget predicts {'ok' if expect else 'bad'}")
         assert not flash.errors, flash.errors[:3]
         await xfer(dut, [OP_CLEAR])                # garbage reads may have set ILLEGAL
