@@ -15,6 +15,8 @@ lemma19_spec
 lemma19_free
 mut19_select_spec
 mut19_select_free
+tcem_split
+lemma19h_spec
 
 [options]
 mode prove
@@ -23,6 +25,9 @@ mode prove
 abc pdr
 
 [script]
+tcem_split:        verilog_defaults -add -DP_TCEM_SPLIT
+tcem_split:        read_verilog -formal -I. tt_um_msohair_tmac2c.v qspi_fetch.v
+lemma19h_spec:     read_verilog -formal -DP_LEMMA19H -I. tt_um_msohair_tmac2c.v qspi_fetch.v
 select:            read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c.v qspi_fetch.v
 tcem:              read_verilog -formal -DP_TCEM -I. tt_um_msohair_tmac2c.v qspi_fetch.v
 ebh:               read_verilog -formal -DP_EBH -I. tt_um_msohair_tmac2c.v qspi_fetch.v
@@ -31,8 +36,10 @@ lemma19_spec:      read_verilog -formal -DP_LEMMA19 -I. tt_um_msohair_tmac2c.v q
 lemma19_free:      read_verilog -formal -DP_LEMMA19 -I. tt_um_msohair_tmac2c.v qspi_fetch.v
 mut19_select_spec: read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c_mut19.v qspi_fetch.v
 mut19_select_free: read_verilog -formal -DP_SELECT -I. tt_um_msohair_tmac2c_mut19.v qspi_fetch.v
-read_verilog -formal tmac_core.v tmac_dot_csa.v tmac_bist.v spi_slave.v trit_decoder.v psram_ctl.v
+read_verilog -formal -I. tmac_core.v tmac_dot_csa.v tmac_bist.v spi_slave.v trit_decoder.v psram_ctl.v
 lemma19_spec:      read_verilog -formal -DSPI_SPEC tmac_formal.v
+lemma19h_spec:     read_verilog -formal -DSPI_SPEC tmac_formal.v
+tcem_split:        read_verilog -formal tmac_formal.v
 mut19_select_spec: read_verilog -formal -DSPI_SPEC tmac_formal.v
 select:            read_verilog -formal tmac_formal.v
 tcem:              read_verilog -formal tmac_formal.v
@@ -62,4 +69,5 @@ setundef -anyseq
 gen/tt_um_msohair_tmac2c_mut19.v
 props_top.vh
 props_qspi.vh
+props_ram.vh
 tmac_formal.v

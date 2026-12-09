@@ -42,3 +42,14 @@
   //     only for a host within the SPI limit: run with -DSPI_SPEC (tmac_formal.v assumptions).
   always @* if (fv_reset_seen) assert (!(x_state == X_ACQ && !f_busy && f_open && (fc_fire | x_next)));
 `endif
+
+`ifdef P_LEMMA19H
+  // Owner's fallback (9 Dec, one attempt): the #19 lemma with the hand proof's key step as a helper invariant:
+  // while the arbiter acquires the bus (X_ACQ), a pending LOAD_FC compute never coexists with a flash fetch in
+  // flight (the request needs >= 6 SPI bytes after the fetch began, >= 768 clk at f_SCK <= f_clk/16, and a
+  // fetch at /8 or faster ends within 392 clk). Run with -DSPI_SPEC.
+  always @* if (fv_reset_seen) begin
+    assert (!(x_state == X_ACQ && fc_pend && f_busy));
+    assert (!(x_state == X_ACQ && !f_busy && f_open && (fc_fire | x_next)));
+  end
+`endif

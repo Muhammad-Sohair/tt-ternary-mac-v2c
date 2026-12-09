@@ -234,4 +234,8 @@ module psram_ctl (
     end
   end
 
+`ifdef FORMAL
+`include "props_ram.vh"   // Track B item 3 (opt/formal); never read by synthesis or simulation
+`endif
+
 endmodule
