@@ -78,7 +78,7 @@ def main():
     hardened = list(HARDENED)
     for e in a.extra:
         name, rest = e.split("=", 1)
-        f = rest.split(":")
+        f = re.split(r":(?! )", rest)        # ": " (colon + space) may appear inside the status text
         d, repo, br, com, run, R, m, ro, hd, st = f[:10]
         # optional 11th field: the throughput-model label for this row (default: C's, cycle-identical)
         # ("none": leave the throughput columns blank, e.g. for a clock the model does not cover)

@@ -328,7 +328,8 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
 - **Status: O4+O2 at 66 MHz passes every check of the C standard (9 Dec)** on its own netlist and SDF at
   15.152 ns (same netlist and layout as O4+O2). Silicon caveats, not checks: read-timing setup margin
   3.5 ns at sample k = 2 with the 20 ns round trip (fails above ~23.5 ns; k = 3 needs rt_min ≥ 13.7 ns),
-  and SCK 33 MHz at the pad output limit. The owner decides whether it is labelled signed off.
+  and SCK 33 MHz at the pad output limit. **Owner's label (9 Dec): "signed off in simulation/STA; silicon
+  risk: 3.5 ns pad read margin, SCK at the 33 MHz pad limit".** No tag. Nothing about 66 MHz in the paper.
 - Pad budget (unchanged, v2c_08): 3.5 ns setup margin at sample k = 2 with a 20 ns round trip (fails above
   ~23.5 ns); SCK 33 MHz = the pad output limit. Status stays **explored** unless every check passes.
 
@@ -347,3 +348,17 @@ Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
   check (`fv_next == ptr`) [VERIFIED, scratch `formal/sby_mut_ptrskip_2h.out`]. So all three mutant
   controls fail their property and the unmutated design passes. The retry ran in the scratch copy. Its first start failed at once (the scratch copy lacked the
   generated mutant-19 file the config now lists; no proof time spent), restarted 11:38.
+
+## Owner's decisions, 9 Dec (fourth round)
+
+1. Paper: 60 MHz sentence approved as worded and added (private repo 7d30118, sec. V) with the DSE row
+   (blank s/token; the DSE figure plots s/token, so the row is in data/dse.csv only) and claims 66-67.
+   Rebuilt: 5 pages, anon_check PASS, overlap 0.00 % vs 133 sources, no undefined refs/overfull boxes.
+2. 66 MHz labelled as above (dse.csv, this log). No tag.
+3. Next 8-row run approved: design-repair slew margin 40 % (exactly lrc2 + clock-root fix). Watch memory and
+   runtime (C crashed in post-GPL repair at 14 GiB with 40 %); hang/OOM/6-h limit = the result, no retry.
+4. Clock gating: revert the PnR fanout-7 constraint; fix the clock-root fanout in RTL (energy share per gated
+   group; drop the SPI ICG if it saves < ~3 % of ARUN energy, else split it in two ≤ 8-sink ICGs); RTL
+   re-verify, one hardening run; full C standard only if clean. CTS_BALANCE_LEVELS: not now.
+5. Formal: let the 12-h proofs run; then the split/helper-invariant plan if still open.
+6. At most 10 concurrent CPU jobs. 7. Priority: paper → gating RTL fix → 8-row run → the rest.
