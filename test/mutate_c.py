@@ -108,10 +108,9 @@ M = [
 ]
 
 env = dict(os.environ, PWD=str(ROOT / "test").replace("\\", "/"))
-# opt/cg-coarse: + test.py's SPI abort test, the one that ends a transaction mid-byte (the spi_slave clock
-# gate's `stop` term clears the bit counter only then; mutant "SPI datapath clock without stop" needs it)
-# (two entries, not "a|b": make's recipe shell reads "|" as a pipe and the run produces no results)
-RUNS = [("test_c", []), ("test", ["COCOTB_TEST_FILTER=test_flash_"]), ("test", ["COCOTB_TEST_FILTER=test_spi_abort"])]
+# opt/cg-coarse: + test_cg (a mid-byte abort with CS_n raised late: the only case where the spi_slave gate's
+# `stop` term matters; test.py's abort raises CS_n with the last SCK fall, which masks it)
+RUNS = [("test_c", []), ("test", ["COCOTB_TEST_FILTER=test_flash_"]), ("test_cg", [])]
 if os.environ.get("MUT_ONLY_C"):
     RUNS = [("test_c", [])]
 only = sys.argv[1:]
