@@ -33,8 +33,13 @@ Models in `notes/v2c_08_trackb_models.md`.
   4f4a477f… identical.
 - TriLM, 8 row groups, own netlist and SDF, at 60 MHz [VERIFIED, `runs/CLK60_clk60_trilm*`]: GL, SDF max_ss,
   SDF min_ff, with 6Bh and with EBh: 6/6 pass, SDF fully annotated (0 errors, 0 warnings).
-- Full C-standard regression on the run's netlist (RTL, unit GL, SDF × 3 corners, X scan, mutation): running
-  (`runs/CLK60_clk60_p2a`); full-matrix TriLM RTL (6Bh and EBh) queued after it.
+- **C-standard regression at 60 MHz on the run's own netlist and SDF** [VERIFIED, `runs/CLK60_clk60_p2a`,
+  serial-safe private TEMP per job, every testbench clock 16.666 ns]: RTL test 14/14, test_c 12/12,
+  test_float, test_reset, test_devkit 3/3, test_devkit_c; unit-delay GL test 14/14 (TMAC_GL_SLOW), test_c
+  12/12, test_float, test_reset; **X scan clean** (5,352 nets, no X in 16 cycles, netlist md5 cc86b7c0…);
+  **SDF max_ss / min_ff / nom_tt**: test 14/14, test_c 12/12, test_float at each, 0 SDF errors and 0
+  warnings; **mutation** 39 (38 faults + control): 37 caught, survivors control #0 and #19 (equivalent,
+  v2c_05). Full-matrix TriLM RTL (6Bh and EBh, /2 /4 /8, A path, down_proj): running.
 
 ### TT demo board clock (owner: "which frequencies can it generate exactly")
 
@@ -219,3 +224,24 @@ opt/cg-coarse 5708d2e: `PNR_SDC_FILE` = base SDC + `set_max_fanout 7`, `SIGNOFF_
   wait (power run 48216229376 on the first gated netlist), all RTL suites pass, hold met at O4+O2's margin.
   Candidate fixes for a later attempt (not run): `CTS_BALANCE_LEVELS` (above), or a CTS max-fanout/cluster
   setting for gated subtrees; each would be one setting on its own run.
+
+## Item 5: opt/r8 started (9 Dec)
+
+- Branch `opt/r8` from opt/flash-ebh e4640f3 (O4+O2). 686f661 (RTL) + 74564ed (tests, model, mutants, docs,
+  `tiles: "3x2"`). Flow config: O4+O2's unchanged (= lrc2 + the clock-root fix + design-repair slew margin
+  20 %). RTL: ROWS = 8; FCFG bit 5 **R8** (reset 0). R8 = 0: 4-byte chunks and LOAD_W wrap at 4 (rows 4-7
+  keep their reset weights, zero), i.e. the 4-row chip; R8 = 1: 8-byte chunks into rows 0-7. READ_ACC 40h /
+  READ_RAW 41h return rows 0-3 exactly as before; **READ_AH 42h / READ_RH 43h** return rows 4-7; BIST
+  writes and folds rows 0-3 only (signature A97Eh unchanged); STATUS flag byte rows 4-7 in bits 7:4;
+  FSTAT config byte bit 5; READ_W 10 bytes (rows 0-3 first). qspi_fetch: run-time chunk length (CHUNK 8,
+  CHUNK_LO 4), nibble counters 5 bits.
+- Model `test/tmac_model_r8.py` (TMAC8, subclass of TMAC2C; BIST signature = A's, 8-row stream matvec =
+  integer arithmetic). Tests `test/test_r8.py`: readout + LOAD_W wrap in both modes + RSAT through 42h;
+  flash matvec (8-row groups) at /2 /4 /8 /16 with 6Bh and EBh; ARUN matvec /2 /4 /8 with 6Bh and EBh
+  (tCEM monitor, bus rules); mode switch.
+- RTL [VERIFIED, `runs/r8_rtl_base`, `runs/r8_test_r8_rtl*.log`]: **unchanged suites pass with R8 = 0**:
+  test 14/14, test_c 12/12, test_float, test_reset, test_devkit 3/3, test_devkit_c; test_r8 4/4.
+- Mutation: 47 = the 39 (mutant 10 retargeted to the new nibble counter) + 8 R8 mutants (bit 5 ignored,
+  reset keeps R8, LOAD_W always wraps at 8, 42h/43h read rows 0-3, fetch length ignores R8, chunk address
+  wraps at 8 with R8 = 0, BIST folds rows 4-7); test_r8 added to the mutation runs. Running (2 shards).
+- CI gds 48222134915 (74564ed, 3x2): running. Stop rule: > 78 % utilisation or any slew violation.
