@@ -51,6 +51,11 @@ Models in `notes/v2c_08_trackb_models.md`.
 - [UNKNOWN] The MicroPython PWM implementation behind `rp_projclk.pwm()` (`util/platform.py` 404 on main)
   was not read: whether it sets TOP = 1 with divider 1 for f = sys/2 (exact 50 % duty) is not verified.
   The current demo board README names an RP2350 (same PLL structure); the clock spec page still says RP2040.
+- **Silicon bring-up check, not a paper item** (owner, 9 Dec): the project clock's duty cycle at 60/66 MHz
+  (RP2 sys clock 120/132 MHz, PWM divisor 2) is UNVERIFIED; the SDC assumes 50 %. Every flop is
+  rising-edge, so the duty cycle does not enter flop-to-flop timing; it does enter the clock-gate variants
+  (the ICG latches its enable while clk is low) and the pad/mux round trip of SCK. At bring-up: measure the
+  clock pin (scope) before running S8/F4 at 60 MHz.
 
 ## Item 2: opt/cg-coarse (coarse clock gating)
 
@@ -153,3 +158,64 @@ fixing only the clock root first (lrc2: root `clkbuf_0_clk` fanout 16, cap 0.237
 final run cleared it with `CTS_DISTANCE_BETWEEN_BUFFERS` 70 µm but its PnR-only max_transition made data
 slew worse, so only the clock-root setting is carried). m = 2 first, then m = 3. Stop and report at > 78 %
 utilisation or any slew violation. Modelled: R = 8, m = 2 +37.4 % (3x2 ~73 %), m = 3 +45.0 % (~76 %).
+
+### Item 2: skew and gated-domain hold (owner's question, 9 Dec) [VERIFIED, `tools/cg_clock_report.py`]
+
+`runs/CG_clock_report.json` (CI 48212272945) and `runs/O2_clock_report.json` (47983872481). Flops per clock
+domain (CLK net traced back through the clock tree): ungated 313, accumulators 100, SPI datapath 55, BIST
+48, dot pipeline 44 (= 560).
+
+- The 1.422 ns "skew" (LibreLane `clock__skew__worst_setup`) is a **clock-gating check**, not flop-to-flop:
+  launch flop `_6762_` (`bist_go`, ungated, clock latency 1.906 ns at max_ss) to the BIST ICG's CLK pin
+  (`u_cg_bist.u_icg`, 0.734 ns), plus the 0.25 ns uncertainty. CTS puts the four ICGs at the first tree level
+  (`clknet_1_x__leaf_clk`) and the ungated flops at the leaves, so every gating check sees this; its hold
+  slack is ≥ +1.89 ns (max_ss) and its setup is met (worst design setup +4.434 ns).
+- Flop-to-flop latency spread (`report_clock_latency`), O4+O2 → gated: max_ss 0.264 → 0.466 ns, nom_tt
+  0.146 → 0.251, max_ff 0.107 → 0.179 ns (about 1.7-1.8× at every corner): CTS balances the gated
+  subtrees only partly. (My first reading compared the gated spread with O4+O2's skew metric: wrong
+  quantity, corrected here.)
+- Worst hold slack on paths that start or end in a gated domain, per corner (O4+O2's overall worst hold in
+  brackets): max_ff +0.095 (+0.098), min_ff +0.097 (+0.098), nom_ff +0.097 (+0.098), max_tt +0.311
+  (+0.292), min_tt +0.302 (+0.288), nom_tt +0.306 (+0.290), max_ss +0.857 (+0.823), min_ss +0.842
+  (+0.812), nom_ss +0.849 (+0.819). At the ff corners the worst is dot pipeline → accumulators
+  (`_6873_` → `_7068_`); at tt/ss a BIST or SPI self-loop. Hold is met everywhere, at O4+O2's margin.
+- Proposed (not run): **`CTS_BALANCE_LEVELS: true`** (OpenROAD `clock_tree_synthesis -balance_levels`:
+  equalises the number of tree levels across clock-gate cells), currently unset in this flow.
+- Config check (9 Dec) [VERIFIED, `git show origin/eval/lrc2:src/config.json` in the B repo, read only]: B's
+  lrc2 config and O4+O2's differ in exactly two keys: `CTS_DISTANCE_BETWEEN_BUFFERS` (lrc2 unset, O4+O2 70 µm,
+  the clock-root fix from A's clean-up and B's final run) and `DESIGN_REPAIR_MAX_SLEW_PCT` (lrc2 40, O4+O2
+  20). The calibrated `LAYERS_RC`, `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` 20 and post-GRT repair are shared. So
+  "lrc2 with the clock root fixed" = O4+O2's config at 3x2 with the design-repair slew margin at lrc2's 40 %
+  (or C's 20 %): one of the two must be chosen for the first R = 8 run [owner to confirm; default: C's
+  config unchanged at 3x2, i.e. the clock-root fix included and the margin at 20 %].
+
+### Item 2: the fanout-margin run, and the result: coarse gating EXPLORED (9 Dec)
+
+Owner's go: one setting, a placement-only max fanout of 7, sign-off at 8; stop at any new violation.
+opt/cg-coarse 5708d2e: `PNR_SDC_FILE` = base SDC + `set_max_fanout 7`, `SIGNOFF_SDC_FILE` = base SDC
+(pinned; the sign-off checks.rpt shows limit 8). CI 48218020317: gds, gl_test, precheck, viewer success.
+[VERIFIED, `tools/dse/run_compare.py` → `runs/CG_vs_CG2.json`, metrics `runs/CG2_metrics.json`]
+
+| | O4+O2 47983872481 | gated 48212272945 | gated + PnR fanout 7, 48218020317 |
+|---|---|---|---|
+| utilisation / std-cell | 75.11 % / 54,504.8 µm² | 76.82 % / 55,746 | **78.79 %** / 57,172.3 |
+| setup WS max_ss / nom_ss / min_ss | +6.039 / +6.124 / +6.241 | +4.434 / +4.648 / +4.913 | +4.724 / +4.932 / +5.184 |
+| hold WS max_ff / nom_ff / min_ff | +0.098 / +0.098 / +0.098 | +0.095 / +0.097 / +0.097 | +0.103 / +0.103 / +0.101 |
+| hold WS tt (max/nom/min), ss (max/nom/min) | .292/.290/.288, .823/.819/.812 | .306/.304/.301, .845/.840/.833 | .305/.303/.300, .848/.842/.838 |
+| slew / cap violations, every corner | 0 / 0 | 0 / 0 | 0 / 0 |
+| fanout violations, every corner | 0 | 1: `fanout185/X` (8 gates + diode) | 1: **`clkbuf_0_spi_dclk/X` 16 > 8** (clock) |
+| skew metric max_ss / flop latency spread max_ss | 0.465 / 0.264 | 1.422 / 0.466 | 1.443 / **0.718** |
+| DRT antenna diodes / largest diode-net load | 8 / 5 | 20 / 9 | 20 (18 + 2) / 8 |
+| DRC / LVS / antenna | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+- The setting did what it was for: no diode net above 8 loads (largest 8).
+- A new violation appeared instead: CTS builds each gated subtree with its own root buffer; the SPI
+  datapath's (55 flops) `clkbuf_0_spi_dclk` drives 16 cluster loads in this run (8 in the first gated run:
+  `clkbuf_0_u_core.clk_dot` 8, `clk_acc` 4, `bist_clk` 4 in both). Clock nets are built by CTS, which the
+  PnR max fanout does not constrain; the same layout-dependent pattern as A's clock-root fanout 16.
+  Utilisation also rose past the ~78 % line (78.79 %), and the flop latency spread grew to 0.718 ns.
+- Owner's rule (9 Dec): any new violation → stop, no second setting. **Coarse clock gating is recorded as
+  EXPLORED.** What it showed [VERIFIED]: −37.7 % pJ/MAC in the ARUN windows and −38.2 % per MAC including bus
+  wait (power run 48216229376 on the first gated netlist), all RTL suites pass, hold met at O4+O2's margin.
+  Candidate fixes for a later attempt (not run): `CTS_BALANCE_LEVELS` (above), or a CTS max-fanout/cluster
+  setting for gated subtrees; each would be one setting on its own run.
