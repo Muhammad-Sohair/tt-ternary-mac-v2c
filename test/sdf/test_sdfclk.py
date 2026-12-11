@@ -17,5 +17,5 @@ async def sdf_clk(dut):
     await Timer(20, "ns"); t0[0] = get_sim_time("ps"); dut.clk.value = 1
     await Timer(10, "ns")
     v = sorted(t.values())
-    for n in ("_8004_", "_7931_"): dut._log.info(f"{n} rise insertion {t[n]/1000:.3f} ns")
+    for n in [x for x in ("_7265_", "_6763_", "_7240_", "_7160_") if x in t]: dut._log.info(f"{n} rise insertion {t[n]/1000:.3f} ns")
     dut._log.info(f"flops {len(v)}/{len(names)}: insertion min {v[0]/1000:.3f} max {v[-1]/1000:.3f} skew {(v[-1]-v[0])/1000:.3f} ns")
