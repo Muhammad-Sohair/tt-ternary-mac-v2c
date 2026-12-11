@@ -5,8 +5,8 @@
 > (0xA0–0xA3) is used, and if the RAM path does not work on silicon the chip is still a full TMAC2.
 > Status: signed off with the Tiny Tapeout SKY130 flow (tag `signoff-c`, commit debe305, 2x2 tiles at
 > 50 MHz); not fabricated. This branch (`opt/clk60-cg2`) is the clock-gated variant (`opt/cg-coarse`: five
-> integrated clock gates) constrained and simulated at **60 MHz** (clock period 16.666 ns); in verification,
-> not signed off.
+> integrated clock gates) constrained and simulated at **60 MHz** (clock period 16.666 ns): identical netlist and
+> layout; signed off to the same standard at 60 MHz (CI 48370269769, 10 Dec 2026); not fabricated.
 
 
 TMAC2 is a 4 × 5 array of ternary (1.58-bit) processing elements that **fetches its own weights from external
