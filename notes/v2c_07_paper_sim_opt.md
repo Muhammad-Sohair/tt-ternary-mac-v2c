@@ -640,7 +640,7 @@ after each matrix; that is the cheaper fix.
 | bit-exact, every suite, own netlist | RTL / unit GL / SDF max_ss, min_ff, nom_tt: test 14/14, test_c 12/12 (incl. 2 EBh tests), test_float, test_reset, devkit 3/3 + devkit_c (RTL); `paper/data/o2_verification_table.md` |
 | TriLM projection | full matrix RTL EBh /2, /4, /8, A path, down_proj (all exact); 8 groups GL + SDF max_ss/min_ff with 6Bh (21,735 clk/group = C) and EBh (19,456 clk/group at /4) |
 | X scan | clean (`O2_flash-ebh_p2a/gl_test_xscan__xscan_report.json`) |
-| mutation | 39 mutants: control survived, 37 caught (all 8 O2 mutants), #19 survived; v2c_05's equivalence proof still holds (its bound is the longest flash fetch, 49 SCK with 6Bh; EBh's is 29 SCK) |
+| mutation | 39 mutants: control survived, 37 caught (all 8 O2 mutants), #19 survived; v2c_05's hand argument for its equivalence still holds (argued equivalent, hand proof; the formal lemma did not finish, v2c_09) (its bound is the longest flash fetch, 49 SCK with 6Bh; EBh's is 29 SCK) |
 | sign-off checks | DRC/LVS/antenna 0; setup +6.039 ns, hold +0.098 ns (worst over 9 corners); slew/cap/fanout 0; precheck success |
 | reproducible | attempt 2: netlist md5 cc86b7c0… identical; GDS identical with 86 timestamps zeroed |
 | A / v1 commands | test.py 14/14 at all levels; with EBh off O2 is cycle-identical to C |
@@ -674,7 +674,7 @@ Visit size x_vis = min(m_eff, chunks left); burst bytes 0–9 into the array exa
 activation buffer (5·(M−2) bytes, asynchronous reset so the post-reset X scan stays clean), copied into the
 array in X_LOADB (5 clk) after each compute while the flash fetches that chunk's weights; m_ptr += 5·x_vis
 per visit; psram_ctl burst counters widened (parameter NB_W). The array samples W and a into its pipeline
-register at the end of the compute cycle, so the copy can start the next cycle. #19's equivalence proof is
+register at the end of the compute cycle, so the copy can start the next cycle. #19's hand equivalence argument is
 unchanged (no new state asserts the flash `next` in X_ACQ). Mutants: 6 new O5 + 5 C mutants retargeted.
 RTL test_c 13/13 for both M.
 

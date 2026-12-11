@@ -38,8 +38,8 @@ Models in `notes/v2c_08_trackb_models.md`.
   test_float, test_reset, test_devkit 3/3, test_devkit_c; unit-delay GL test 14/14 (TMAC_GL_SLOW), test_c
   12/12, test_float, test_reset; **X scan clean** (5,352 nets, no X in 16 cycles, netlist md5 cc86b7c0…);
   **SDF max_ss / min_ff / nom_tt**: test 14/14, test_c 12/12, test_float at each, 0 SDF errors and 0
-  warnings; **mutation** 39 (38 faults + control): 37 caught, survivors control #0 and #19 (equivalent,
-  v2c_05). **Full-matrix TriLM RTL** at 60 MHz (`runs/CLK60_trilm_rtl`, `_ebh`): 512×512 q_proj at /2, /4,
+  warnings; **mutation** 39 (38 faults + control): 37 caught, survivors control #0 and #19 (argued equivalent,
+  hand proof, v2c_05). **Full-matrix TriLM RTL** at 60 MHz (`runs/CLK60_trilm_rtl`, `_ebh`): 512×512 q_proj at /2, /4,
   /8, the A (LOAD_FC) path at /4 and down_proj (512×1280), with 6Bh and with EBh: 10/10 exact (512 outputs
   each). Cycle counts equal the 50 MHz runs (e.g. /2 EBh 1,898,583 clk = `runs/o2_trilm_rtl`; /2 6Bh
   2,190,343 = `runs/o2_trilm_rtl_6bh`): at 60 MHz q_proj /2 EBh takes 31.6 ms [CALCULATED: clk / 60 MHz].
@@ -292,7 +292,7 @@ steps, one setting each, for the owner to choose (none run):
 3. RTL: duplicate the activation registers per half array (two copies of `a`, each feeding four rows) to
    halve the broadcast wire; an RTL change, so the C standard's RTL/GL work again.
 RTL evidence [VERIFIED]: unchanged A/v1/C suites pass with R8 = 0, test_r8 4/4; **mutation 47 (46 faults
-+ control): 45 caught, survivors control #0 and #19** (equivalent, v2c_05); all 8 R8 mutants caught
++ control): 45 caught, survivors control #0 and #19** (argued equivalent, hand proof, v2c_05); all 8 R8 mutants caught
 (`runs/r8_mut`).
 Throughput gain (+37.4 % modelled) not confirmed by an RTL run yet.
 
@@ -466,12 +466,12 @@ untried. dse.csv row added.
   (`runs/CG3_mut42`).
 - Gating split, mutation complete [VERIFIED, `runs/CG3_mut2` (shards 0, 1, 3; shard 2's #2-#38) on harness
   112765f, `runs/CG3_mut42` (#0, #42, #46) on 9cc2f58, which differs only in killing a hung run]: **47 entries
-  (46 faults + control), 45 caught, survivors #0 (control) and #19 (equivalent, v2c_05)**; all 8 clock-gate
+  (46 faults + control), 45 caught, survivors #0 (control) and #19 (argued equivalent, hand proof, v2c_05)**; all 8 clock-gate
   mutants caught (#42 "BIST clock without busy" by the 30-min timeout: BIST never finishes).
 - **Status: O4+O2 + coarse clock gating (SPI gate split, opt/cg-coarse 3d2a41f, CI 48250214986) SIGNED OFF to
   the C standard (9 Dec)**: clean sign-off at nine corners (slew/cap/fanout 0, setup +5.633, hold +0.095),
   DRC/LVS/antenna/precheck clean, reproducible rerun, RTL/GL/SDF × 3 suites incl. test_cg, X scan clean,
-  mutation 45/46 faults, TriLM exact (full matrix RTL; GL and SDF, 6Bh and EBh). Energy: 230.9 pJ/MAC in the
+  mutation 47 mutants (46 faults + control): 45 caught, survivors control and #19, TriLM exact (full matrix RTL; GL and SDF, 6Bh and EBh). Energy: 230.9 pJ/MAC in the
   ARUN windows (−35.6 %), 322.4 pJ/MAC incl. bus wait (−35.9 %), same workflow as O4+O2. No tag (owner).
   Not in the paper (frozen; nothing new after 20 Dec without the owner's approval).
 - 8-row second run (owner's request, 9 Dec): resources and how it ended [VERIFIED, `tools/dse/run_resources.py`,
@@ -486,7 +486,8 @@ untried. dse.csv row added.
   incl. test_r8 (~5 min each), not a stall. The only stalled shards were on opt/cg-coarse: the first gating
   RTL's shard 2 (b9ac0cb, 17,585 s, stopped; that single-SPI-gate RTL is superseded and its mutation is not
   claimed anywhere) and the split design's shard 2 (5,712 s and 11,009 s), now covered completely by the fixed
-  harness (`runs/CG3_mut2` + `runs/CG3_mut42`: 45/46 faults caught).
+  harness (`runs/CG3_mut2` + `runs/CG3_mut42`: 47 mutants = 46 faults + control, 45 caught, survivors control
+  and #19).
 
 ### 60 MHz + coarse clock gating (opt/clk60-cg2 d90752a): CI 48370269769 CLEAN (9 Dec)
 
@@ -514,8 +515,8 @@ dse.csv only, not the paper.
 - 60 MHz + gating, C standard on its own netlist and SDF at 16.666 ns [VERIFIED, `runs/CLK60CG2_*`]: RTL test
   14/14, test_c 12/12, test_float, test_reset, test_devkit 3/3, test_devkit_c; unit GL test 14/14, test_c 12/12,
   test_float, test_reset; X scan clean (5,433 nets); SDF max_ss / min_ff / nom_tt test 14/14, test_c 12/12,
-  test_float, 0 SDF errors/warnings; test_cg RTL, GL, SDF × 3 pass; mutation 47: 45 caught, survivors control
-  and #19 (#42 caught by the 30-min timeout); TriLM 8 groups GL + SDF max_ss/min_ff, 6Bh and EBh 6/6; full-matrix
+  test_float, 0 SDF errors/warnings; test_cg RTL, GL, SDF × 3 pass; mutation 47 mutants (46 faults + control): 45 caught,
+  survivors control and #19, argued equivalent, hand proof (#42 caught by the 30-min timeout); TriLM 8 groups GL + SDF max_ss/min_ff, 6Bh and EBh 6/6; full-matrix
   TriLM RTL 10/10 exact. **Status: signed off to the C standard at 60 MHz (10 Dec)**; dse.csv only, not the
   paper (owner).
 
@@ -532,3 +533,56 @@ dse.csv only, not the paper.
   "formal: PSRAM chip-select low ≤ 8 µs | RTL (PDR, unbounded) | four bounds proven, sum 333 of 400 clk; mutant
   refuted", claim 73 (private repo 66d9ff3). Rebuilt: 5 pages, abstract 200 words, anon PASS, overlap 0.00 %,
   no undefined refs/overfull boxes; repo PRIVATE. The #19 lemma (open) is not in the paper.
+
+## Owner's final cleanup (10 Dec): corrections before the freeze
+
+1. **Clock-gating sentence.** The formal rows of the verification table were proven on the main design's RTL
+   (opt/formal = O4+O2 RTL + FORMAL-guarded includes), not on the gated RTL, and the clock-insertion
+   comparison (test_sdfclk: SDF clock arrival vs. STA latency) was only run on O4+O2 (`runs/o2_sdfclk_*`;
+   no gated or 60 MHz run). The paper's sentence is narrowed to the simulation, gate-level and mutation
+   checks, with the clock-insertion comparison named as not run (wording in the private repo); claim 71
+   lists what was not run on the variant. Note: in the PDF the verification table is Table II (metrics
+   is Table III); claims.csv labels corrected (rows 55-65, 72, 73 → Tab.II; rows 2, 3, 41 → Tab.III).
+2. **Mutation counts, reconciled** [VERIFIED, logs named]:
+
+   | design | mutants (faults + control) | caught | survivors | source |
+   |---|---|---|---|---|
+   | O4+O2 (paper's design), 60 MHz, 66 MHz | 39 (38 + 1) | 37 | control #0, #19 | `runs/O2_flash-ebh_p2a`, `runs/CLK60_clk60_p2a`, `runs/CLK66_rerun` |
+   | 8 rows (opt/r8) | 47 (46 + 1) | 45 | control, #19 | `runs/r8_mut` |
+   | coarse gating, split SPI gate (50 MHz), first harness (3d2a41f) | 47 (46 + 1) | 42 of 45 finished | control, #19, #43; #42 and #46 never finished (shard 2 hung on #42) | `runs/CG3_cg-coarse_p2a` |
+   | same, + test_cg (112765f) | 47 (46 + 1) | 43 of 45 finished | control, #19; #42 and #46 never finished (shard 2 hung again, killed at the 7,200-s limit) | `runs/CG3_mut2` |
+   | same, hang fix (9cc2f58): #0, #42, #46 rerun | 3 | 2 (#42 by the 30-min timeout, #46) | control | `runs/CG3_mut42` |
+   | gating at 50 MHz, combined (signed-off count) | 47 (46 + 1) | 45 | control, #19 | `runs/CG3_mut2` + `runs/CG3_mut42` |
+   | gating at 60 MHz (same netlist) | 47 (46 + 1) | 45 | control, #19 | `runs/CLK60CG2_clk60-cg2_p2a` |
+
+   "45 of 46 faults caught" and "45 of 47 mutants caught" are the same result (the control is not a fault and
+   must survive). test_cg did not change the number of mutants (47 since 3d2a41f added the two command-register
+   gate mutants #44/#45): it turned #43 from survived into caught; the hang fix let #42 finish (caught by the 30-min timeout) and #46, queued behind it in
+   shard 2, run (caught).
+   The 60 MHz gating run (d90752a, both fixes) finished all 47 in one pass: 45 caught.
+   Every text now says "47 mutants (46 faults + control): 45 caught; survivors
+   control and #19". dse.csv holds no mutation numbers (checked), so nothing to change there.
+3. **#19 is argued equivalent (hand proof), not proven**: its formal lemma stayed open (12-h PDR, then the
+   one fallback attempt, 3 h). The paper's mutation row and paragraph, claims 35/64/67/71 and these notes
+   (here and v2c_07) now say so.
+4. **8-µs hand sum, written out** (claim 73 notes carry the same text; terms checked against
+   src/psram_ctl.v and formal/props_ram.vh on opt/formal 4539d58):
+   - Worst-case divider: /8 (div = 2). T1 excludes /16 (div = 3) while RAM /CS is low and keeps the divider constant for the whole command.
+   - Clocks per SCK phase at /8: 2^2 = 4 clk (T2: hcnt <= half = 2^div - 1, and every tick reloads hcnt, so a tick comes every half + 1 clk).
+   - /CS falling to the first SCK edge: one phase, 4 clk (the S_GAP tick drives /CS low and reloads hcnt; the first S_CMD tick toggles SCK).
+   - Maximum edges: 80 (T3, proven). The longest real command, a 10-byte read, has 78 (16 instruction + 12 address + 12 wait + 38 data); the sum uses the proven 80.
+   - Edges 2 to 80, one phase apart: 79 x 4 = 316 clk.
+   - After the last edge, one more phase in S_DATA before S_DRAIN (reads only): 4 clk.
+   - Drain: <= 8 clk (T4).
+   - S_END: /CS rises at the end of its first clk: 1 clk.
+   - No other term: /CS is low only in S_CMD, S_ADDR, S_WAIT, S_DATA, S_DRAIN and S_END (the fifth assertion of the same task, proven); S_IDLE and S_GAP keep it high.
+   - **Sum: 4 + 316 + 4 + 8 + 1 = 333 clk < 400 clk (8 µs at 50 MHz): 6.66 µs at 50 MHz, 5.55 µs at 60 MHz.**
+   - At /16 (div = 3, phase 8 clk) the same sum is 8 + 79 x 8 + 8 + 8 + 1 = 657 clk = 13.14 µs at 50 MHz (10.95 µs at 60 MHz), over the 8-µs limit; even the real 78-edge read gives 8 x 79 + 8 + 1 = 641 clk = 12.82 µs. Hence T1: the chip refuses RAM commands at /16 (x_div_bad), and the mutant that removes that refusal fails T1 in 45 s.
+   **The formal includes only add assertions** [VERIFIED]: CI 48376840850 hardened opt/formal 4539d58 (all three
+   `ifdef FORMAL` includes in the RTL): netlist md5 **cc86b7c0…** and zeroed-GDS md5 **4f4a477f…**, identical to
+   the signed-off O4+O2 (47983872481).
+5. Reported (no new runs; answers from the logs): the 8-row run 48249648812 (numbers above: 74.59 %, slew
+   15/8/8/0 pins at max_ss/nom_ss/min_ss/max_tt, 44 min, peak 2 GiB, ended normally, explored) and the
+   stalled-shard re-check (none on other branches; the opt/cg-coarse ones are covered by the fixed harness).
+6. After this cleanup Track B is closed: no new variants or runs unless the owner asks; the paper is frozen
+   except for fixes the owner approves after reading it.
