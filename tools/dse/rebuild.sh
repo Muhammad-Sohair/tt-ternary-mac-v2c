@@ -21,4 +21,5 @@ python tools/dse/build_dse.py --art ../ci-artifacts --model paper/data/throughpu
   --extra "O4+O2, 8 rows (FCFG R8), m 2, 3x2, slew margin 40 %=R8B_r8_run48249648812:tt-ternary-mac-v2c:opt/r8:45ab689:48249648812:8:2:20:20:explored, stopped (15 slew pins at max_ss on activation broadcast nets; 4 fanout from antenna diodes; owner's rule):none" \
   --power-for "O4+O2+coarse clock gating, SPI gate split=../runs/power_ci_48257488968:48257488968" \
   --extra "O4+O2+coarse clock gating, SPI gate split=CG3_cg-coarse_run48250214986:tt-ternary-mac-v2c:opt/cg-coarse:3d2a41f:48250214986:4:2:20:20:signed off (C standard; 5 clock gates; reproducible rerun); not fabricated:O4+O2 (own RTL fit)" \
+  --extra "O4+O2+coarse clock gating at 60 MHz, SPI gate split=CLK60CG2_clk60-cg2_run48370269769:tt-ternary-mac-v2c:opt/clk60-cg2:d90752a:48370269769:4:2:20:20:signed off (C standard at 60 MHz; netlist and layout identical to the gating variant; reproducible rerun); not fabricated:none" \
   "$@" > paper/data/dse.csv.tmp && mv paper/data/dse.csv.tmp paper/data/dse.csv   # never truncate on failure

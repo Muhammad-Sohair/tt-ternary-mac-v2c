@@ -487,3 +487,43 @@ untried. dse.csv row added.
   RTL's shard 2 (b9ac0cb, 17,585 s, stopped; that single-SPI-gate RTL is superseded and its mutation is not
   claimed anywhere) and the split design's shard 2 (5,712 s and 11,009 s), now covered completely by the fixed
   harness (`runs/CG3_mut2` + `runs/CG3_mut42`: 45/46 faults caught).
+
+### 60 MHz + coarse clock gating (opt/clk60-cg2 d90752a): CI 48370269769 CLEAN (9 Dec)
+
+[VERIFIED, `runs/CLK60CG2_metrics.json`] Owner's approved run: the signed-off gating variant (opt/cg-coarse,
+3d2a41f RTL) with only the clock period changed (16.666 ns). gds, gl_test, precheck, viewer success; **netlist
+md5 30fc2d46… = the gating variant's**; setup WS **+2.299 ns** (max_ss), hold +0.095 (max_ff), util 77.34 %,
+slew/cap/fanout 0, DRC/LVS/antenna 0. Full C standard started (local regression + TriLM, CI attempt 2).
+dse.csv only, not the paper.
+
+### Item 3: the 12-h proofs and the owner's one fallback attempt (9 Dec)
+
+- P_TCEM (direct 400-clk counter) and P_LEMMA19 (with the SPI limit): **no verdict after 12 h of abc pdr**
+  (both "DONE (ERROR, rc=16)" at 23:37:00 = the 12-h timeout; P_TCEM stood at frame 400 for hours, P_LEMMA19
+  restarted anytime passes). Owner's fallback, one attempt (opt/formal, 3-h cap each, started 23:40):
+  - **tcem_split** (`formal/props_ram.vh`, in psram_ctl): T1 divider never /16 and constant while /CE is low;
+    T2 every SCK phase ≤ 2^div clk (hcnt ≤ half in the running states); T3 ≤ 80 SCK edges per /CE-low;
+    T4 drain ≤ 8 clk; /CE low only in CMD/ADDR/WAIT/DATA/DRAIN/END. Composition by hand: /CE-low ≤ 81 × 4 +
+    8 + 1 = 333 clk < 400 (8 µs at 50 MHz).
+  - **lemma19h_spec**: the lemma plus the hand proof's key step as a helper: never X_ACQ with a pending
+    LOAD_FC compute and a fetch in flight (SPI limit assumed).
+  If either is still open at the cap it is logged as open and stays out of the paper (owner).
+- 60 MHz + gating, reproducible [VERIFIED]: attempt 2 of 48370269769 success; netlist md5 30fc2d46… and zeroed
+  GDS md5 e298d35c… identical to attempt 1, and identical to the 50 MHz gating variant's (48250214986): the same
+  layout, timed at 16.666 ns.
+- 60 MHz + gating, C standard on its own netlist and SDF at 16.666 ns [VERIFIED, `runs/CLK60CG2_*`]: RTL test
+  14/14, test_c 12/12, test_float, test_reset, test_devkit 3/3, test_devkit_c; unit GL test 14/14, test_c 12/12,
+  test_float, test_reset; X scan clean (5,433 nets); SDF max_ss / min_ff / nom_tt test 14/14, test_c 12/12,
+  test_float, 0 SDF errors/warnings; test_cg RTL, GL, SDF × 3 pass; mutation 47: 45 caught, survivors control
+  and #19 (#42 caught by the 30-min timeout); TriLM 8 groups GL + SDF max_ss/min_ff, 6Bh and EBh 6/6; full-matrix
+  TriLM RTL 10/10 exact. **Status: signed off to the C standard at 60 MHz (10 Dec)**; dse.csv only, not the
+  paper (owner).
+
+### Item 3: fallback result (10 Dec)
+
+- **tcem_split: PASS** (abc pdr, unbounded, 50 min 09 s, `formal/sby_tcem_split.out`, opt/formal 4539d58): T1
+  divider never /16 and constant while RAM /CE is low, T2 every SCK phase ≤ 2^div clk, T3 ≤ 80 SCK edges per
+  /CE-low, T4 drain ≤ 8 clk, /CE low only in the command states. With the hand sum: RAM /CE low ≤ 333 clk
+  < 400 clk (tCEM 8 µs at 50 MHz). Mutant control (RAM accepted at /16) running.
+- **lemma19h_spec: OPEN** (one attempt, 3-h cap reached at 02:40, frame 109, no verdict). Logged open; out of
+  the paper (owner). The direct P_LEMMA19 was also open after 12 h.
