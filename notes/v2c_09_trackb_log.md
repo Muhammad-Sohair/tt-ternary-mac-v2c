@@ -1,5 +1,30 @@
 # v2c_09: Track B progress log (from 9 Dec 2026)
 
+## Final status (11 Dec 2026): Track B closed
+
+- **Paper**: frozen at private-repo commit e5fabf3 (11 Dec). Further changes only with the owner's approval
+  after reading the PDF. No tags or releases; the private repo is tagged only when the owner submits.
+- **Signed off** (C standard: nine-corner STA clean, DRC/LVS/antenna/precheck clean, RTL/GL/SDF x3 suites,
+  X scan, mutation with control, TriLM exact, identical second CI run; none fabricated):
+  - O4+O2, the main design: opt/flash-ebh 10fe28e, CI 47983872481 (the baseline).
+  - O4+O2 at 60 MHz, same netlist and layout: opt/clk60 53c751b, CI 48211357530.
+  - Coarse clock gating, five gates (SPI gate split): opt/cg-coarse 3d2a41f, CI 48250214986; energy per MAC
+    230.9 pJ in compute windows (-35.6 %), power run 48257488968; clock insertion vs STA passes at three
+    corners with a 4-cycle reset warm-up in the test.
+  - Clock gating at 60 MHz, same netlist and layout: opt/clk60-cg2 d90752a, CI 48370269769 (DSE table only).
+  - O4+O2 at 66 MHz, same netlist: opt/clk66 644b2e4, CI 48214774667: signed off in simulation/STA; silicon
+    risk: 3.5 ns pad read margin, SCK at the 33 MHz pad limit.
+- **Formal** (opt/formal 4539d58, PDR, unbounded, main design's RTL; FORMAL-only includes leave the netlist
+  unchanged, CI 48376840850): select exclusivity, EBh mode byte, resume address and the 8-µs RAM /CS limit
+  (four bounds + hand sum, 333 of 400 clk) proven; each has a mutant that is refuted.
+- **Open**: the #19 lemma (direct proof inconclusive after 12 h; the one fallback attempt reached no verdict
+  in 3 h). #19 stays "argued equivalent (hand proof)".
+- **Explored and stopped**: first gating run (CI 48212272945, antenna-diode fanout violation); gating with PnR
+  max fanout 7 (CI 48218020317, new clock-root fanout violation, util 78.8 %); gating at 60 MHz on that first
+  netlist (CI 48221226400); 8 rows at 3x2, slew margin 20 % (CI 48222134915) and 40 % (CI 48249648812): slew
+  violations both times, no further 8-row runs unless the owner asks.
+- Nothing running at close (no local jobs, no CI in progress); every branch worked on in Track B is pushed.
+
 Owner's go (9 Dec), in order: item 1 (60 MHz, full C standard; 66 MHz stretch, "explored" unless it passes
 everything; check which clocks the TT demo board generates exactly), item 2 (coarse 4-ICG clock gating, in
 parallel once item 1's first run is in CI; X scan and SDF after the change; pJ/MAC before/after from the same
