@@ -630,3 +630,33 @@ dse.csv only, not the paper.
   test_sdfclk.py, not made (owner's rule). Paper rebuilt (5 pages, abstract 200 words, anon PASS, overlap
   0.00 %, no undefined refs/overfull boxes, PRIVATE); claims 67/71 updated.
 - **Paper frozen** after this; no other edits unless the owner approves them after reading the PDF.
+
+## Owner's decisions (11 Dec, second round): test file, gated clock insertion with reset warm-up, refreeze
+
+- **test_sdfclk.py committed** (paper/sim bec34df): the named-flop print skips names not in the netlist. Run
+  from that commit on the O4+O2 netlist and SDF at max_ss (`runs/VERIFY_COMMITTED_sdfclk_max_ss_100C_1v60`):
+  560/560 flops, 1.583-1.682 ns, 0 SDF errors/warnings: the published row, reproduced before the push.
+- **Reset warm-up** (fc5cd1c, owner-approved stimulus change only): SDFCLK_WARMUP clock cycles with rst_n low
+  before the measured edge; default 0 = the single edge from power-up. Value 4 = max(4, sync depth 2 + 2).
+  **The gated clock-insertion test uses this warm-up**; nothing else in the test or the pass rule changed.
+- **How the 247 gated flops reset (RTL, 3d2a41f): (a)** every clock-gate enable ORs in `rst`, e.g.
+  `tmac_icg u_cg_acc (.clk(clk), .en(rst | acc_rst | compute_q), .gclk(clk_acc));` (likewise u_cg_dot
+  `rst | compute`, u_cg_cmd `rst | spi_stop | rx_valid`, u_cg_bist `rst | bist_busy | bist_go | bist_pin_go`,
+  u_spi.u_cg_dp `rst | start | stop | sck_rise | sck_fall | rx_valid`); the gated flops reset synchronously
+  (`if (rst ...)`), none asynchronously; the other clears (acc_rst, !active, !spi_active) are in their gate's
+  enable too (acc_rst; stop / spi_stop for the first CS-high cycle). No sync-reset flop has its clock off
+  during reset.
+- Results [VERIFIED, `runs/*_sdfclk_*/sdfclk_result.json`, driver `runs/sdfclk_drivers/sdfclk_run.py`]:
+
+  | run (SDFCLK_WARMUP=4, test from fc5cd1c) | flops | sim min-max (ns) | STA min/0.95, max/1.05 (ns) | result |
+  |---|---|---|---|---|
+  | control: O4+O2 50 MHz, max_ss | 560/560 | 1.583-1.682 | 1.584 / 1.685 | pass, = the published row exactly |
+  | gating (CI 48250214986, 3d2a41f), max_ss | 560/560 | 1.751-2.006 | 1.751 / 2.008 | pass (0.0 / -1.8 ps) |
+  | same, min_ff | 560/560 | 0.647-0.737 | 0.648 / 0.738 | pass (-1.3 / -0.7 ps) |
+  | same, nom_tt | 560/560 | 0.969-1.104 | 0.969 / 1.104 | pass (0.0 / 0.0 ps) |
+
+  0 SDF errors/warnings in all. STA's earliest and latest endpoints (_6881_ behind the dot gate, _7158_ /
+  _7092_ behind the acc gate) are now measured. **All three pass → the clause is dropped from the paper's
+  gating sentence** (owner's rule); claims 67/71 updated. Paper rebuilt: 5 pages, abstract 200 words, anon
+  PASS, overlap 0.00 %, no undefined refs/overfull boxes, PRIVATE.
+- **Paper frozen again** (one-time reopening used); nothing changes unless the owner approves it.
