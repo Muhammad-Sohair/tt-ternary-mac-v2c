@@ -524,6 +524,11 @@ dse.csv only, not the paper.
 - **tcem_split: PASS** (abc pdr, unbounded, 50 min 09 s, `formal/sby_tcem_split.out`, opt/formal 4539d58): T1
   divider never /16 and constant while RAM /CE is low, T2 every SCK phase ≤ 2^div clk, T3 ≤ 80 SCK edges per
   /CE-low, T4 drain ≤ 8 clk, /CE low only in the command states. With the hand sum: RAM /CE low ≤ 333 clk
-  < 400 clk (tCEM 8 µs at 50 MHz). Mutant control (RAM accepted at /16) running.
+  < 400 clk (tCEM 8 µs at 50 MHz). **Non-vacuous**: mutant "RAM commands accepted at /16" (x_div_bad = 0) fails
+  T1 in 45 s (`runs/formal_evidence/mutant_ram_at_div16_tcem_split.out`). Evidence copied to runs/formal_evidence.
 - **lemma19h_spec: OPEN** (one attempt, 3-h cap reached at 02:40, frame 109, no verdict). Logged open; out of
   the paper (owner). The direct P_LEMMA19 was also open after 12 h.
+- Paper (owner's conditional approval: add the 8-µs proof if it reaches a verdict before 18 Dec): Tab. III row
+  "formal: PSRAM chip-select low ≤ 8 µs | RTL (PDR, unbounded) | four bounds proven, sum 333 of 400 clk; mutant
+  refuted", claim 73 (private repo 66d9ff3). Rebuilt: 5 pages, abstract 200 words, anon PASS, overlap 0.00 %,
+  no undefined refs/overfull boxes; repo PRIVATE. The #19 lemma (open) is not in the paper.
