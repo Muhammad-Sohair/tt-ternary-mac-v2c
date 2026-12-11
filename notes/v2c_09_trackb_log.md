@@ -560,6 +560,11 @@ dse.csv only, not the paper.
    gate mutants #44/#45): it turned #43 from survived into caught; the hang fix let #42 finish (caught by the 30-min timeout) and #46, queued behind it in
    shard 2, run (caught).
    The 60 MHz gating run (d90752a, both fixes) finished all 47 in one pass: 45 caught.
+   **#42 ("BIST clock without busy") counts as caught via the 30-min timeout: a hang is detected.** With the
+   BIST clock gated off the BIST never finishes, so the test run hangs; test/mutate_c.py (9cc2f58 onward)
+   kills the process tree after MUT_TIMEOUT_S = 1800 s and records the mutant as caught (log line "test []:
+   TIMEOUT after 1800 s (process tree killed)", `runs/CG3_mut42`, `runs/CLK60CG2_clk60-cg2_p2a`). The
+   unmutated design finishes every module run in minutes. This detail stays out of the paper (owner).
    Every text now says "47 mutants (46 faults + control): 45 caught; survivors
    control and #19". dse.csv holds no mutation numbers (checked), so nothing to change there.
 3. **#19 is argued equivalent (hand proof), not proven**: its formal lemma stayed open (12-h PDR, then the
@@ -586,3 +591,42 @@ dse.csv only, not the paper.
    stalled-shard re-check (none on other branches; the opt/cg-coarse ones are covered by the fixed harness).
 6. After this cleanup Track B is closed: no new variants or runs unless the owner asks; the paper is frozen
    except for fixes the owner approves after reading it.
+
+## Owner's decisions (11 Dec): narrowed wordings, one bounded clock-insertion attempt, freeze
+
+- Both narrowed wordings approved and applied (gating sentence and the 60 MHz sentence: simulation,
+  gate-level and mutation checks, clock-insertion comparison named as not repeated); claims 67/71 match.
+  Private repo aa07aaa; 5 pages, abstract 200 words, anon PASS, overlap 0.00 %, no undefined refs/overfull
+  boxes; PRIVATE.
+- #42 timeout note added next to the mutation table (above).
+- **Bounded clock-insertion attempt (owner, 11 Dec; config only)** [VERIFIED, `runs/*_sdfclk_*/sdfclk_result.json`,
+  driver `runs/sdfclk_drivers/sdfclk_run.py` + `flops_list.py`]. Same preparation as tools/regress.py's SDF jobs
+  (variant tree at its rev, its own CI netlist and SDF, patch_lib, fold_ic, sdf_flat_names); flops.txt = every
+  flop with a CLK pin (the generator reproduces the O4+O2 list exactly, 560). Criterion fixed before the runs:
+  every flop sees the edge, 0 SDF errors/warnings, sim min/max within 5 ps of STA min/0.95 and max/1.05 (5 %
+  derate in all three sign-off STAs). Test file: the copy behind the O4+O2 row (`runs/o2_sdfclk_*`); the
+  committed test/sdf/test_sdfclk.py prints two flops by name from an older netlist (`_8004_`, `_7931_`) and
+  stops with KeyError on current netlists (first attempt, all 7 runs); the measurement code is identical.
+
+  | run | flops seen | sim min-max (ns) | STA min/0.95, max/1.05 (ns) | result |
+  |---|---|---|---|---|
+  | control: O4+O2 50 MHz, max_ss | 560/560 | 1.583-1.682 | 1.584 / 1.685 | pass (= the published row) |
+  | O4+O2 at 60 MHz (CI 48211357530), max_ss | 560/560 | 1.583-1.682 | 1.584 / 1.685 | pass |
+  | same, min_ff | 560/560 | 0.585-0.620 | 0.587 / 0.621 | pass |
+  | same, nom_tt | 560/560 | 0.877-0.933 | 0.878 / 0.934 | pass |
+  | gating (CI 48250214986, 3d2a41f), max_ss | 313/560 | 1.775-1.854 | 1.751 / 2.008 | fail |
+  | same, min_ff | 313/560 | 0.657-0.683 | 0.648 / 0.738 | fail |
+  | same, nom_tt | 313/560 | 0.981-1.023 | 0.969 / 1.104 | fail |
+
+  0 SDF errors/warnings in all runs. **60 MHz: passes → the clause is dropped from the paper's 60 MHz
+  sentence** (owner's rule). Caveat: the 60 MHz SDFs equal the 50 MHz ones except the DATE line, and the test
+  applies one clock edge, so the clock period does not enter it; the run confirms the 60 MHz CI's own files.
+  **Gating: fails → the clause stays.** 313 = the number of ungated flops (tools/cg_clock_report.py domains);
+  the 247 missing = the flops behind the five gates (cmd 27, dot 44, SPI 28, BIST 48, acc 100), and STA's
+  earliest and latest latency endpoints (_6881_ dot, _7158_/_7092_ acc) are among them. Cause: the test
+  applies one edge from power-up; `rst` comes from a two-flop synchroniser with no reset of its own, so every
+  gate enable (`rst | …`) is X at that edge and the gated clocks go 0→X. Needed: clock ≥ 2 cycles with
+  rst_n low (synchroniser loaded, every enable 1), then measure on the next edge: a stimulus change in
+  test_sdfclk.py, not made (owner's rule). Paper rebuilt (5 pages, abstract 200 words, anon PASS, overlap
+  0.00 %, no undefined refs/overfull boxes, PRIVATE); claims 67/71 updated.
+- **Paper frozen** after this; no other edits unless the owner approves them after reading the PDF.
